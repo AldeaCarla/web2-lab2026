@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Environment {
+  DEMO
+  REAL
+}
+
+model User {
+  id          String   @id @default(uuid()) @db.Uuid
+  email       String   @unique
+  displayName String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  grants UserRole[]
+}
+
+model Role {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  grants UserRole[]
+}
+
+model UserRole {
+  id          String      @default(uuid()) @db.Uuid
+  environment Environment
+  userId      String      @db.Uuid
+  roleId      String      @db.Uuid
+  createdAt   DateTime    @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([id, environment])
+  @@unique([userId, roleId, environment])
+  @@index([environment, userId])
+  @@index([roleId])
+}
+
+model Apartment {
+  id          String   @default(uuid()) @db.Uuid
+  environment Environment
+  label       String
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  assignments ApartmentAssignment[]
+  obligations Obligation[]
+
+  @@id([id, environment])
+  @@index([environment, label])
+}
+
+model Member {
+  id          String   @default(uuid()) @db.Uuid
+  environment Environment
+  displayName String
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  assignments ApartmentAssignment[]
+
+  @@id([id, environment])
+  @@index([environment, displayName])
+}
+
+model ApartmentAssignment {
+  id          String   @default(uuid()) @db.Uuid
+  environment Environment
+  apartmentId String   @db.Uuid
+  memberId    String   @db.Uuid
+  validFrom   DateTime @db.Date
+  validTo     DateTime? @db.Date
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  apartment Apartment @relation(fields: [apartmentId, environment], references: [id, environment], onDelete: Restrict)
+  member    Member    @relation(fields: [memberId, environment], references: [id, environment], onDelete: Restrict)
+
+  @@id([id, environment])
+  @@index([environment, apartmentId, validFrom])
+  @@index([environment, memberId, validFrom])
+}
+
+model BankAccount {
+  id          String   @default(uuid()) @db.Uuid
+  environment Environment
+  label       String
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  statements Statement[]
+
+  @@id([id, environment])
+  @@index([environment, label])
+}
+
+model Statement {
+  id                  String   @default(uuid()) @db.Uuid
+  environment         Environment
+  bankAccountId       String   @db.Uuid
+  periodStart         DateTime @db.Date
+  periodEnd           DateTime @db.Date
+  openingBalanceMinor BigInt?
+  closingBalanceMinor BigInt?
+  createdAt           DateTime @default(now()) @db.Timestamptz(6)
+
+  bankAccount BankAccount @relation(fields: [bankAccountId, environment], references: [id, environment], onDelete: Restrict)
+  transactions Transaction[]
+
+  @@id([id, environment])
+  @@index([environment, bankAccountId, periodStart])
+}
+
+model Transaction {
+  id          String   @default(uuid()) @db.Uuid
+  environment Environment
+  statementId String   @db.Uuid
+  bookedAt    DateTime @db.Timestamptz(6)
+  amountMinor BigInt
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  statement Statement @relation(fields: [statementId, environment], references: [id, environment], onDelete: Restrict)
+
+  @@id([id, environment])
+  @@index([environment, statementId, bookedAt])
+}
+
+model Obligation {
+  id          String   @default(uuid()) @db.Uuid
+  environment Environment
+  apartmentId String   @db.Uuid
+  periodStart DateTime @db.Date
+  periodEnd   DateTime @db.Date
+  amountMinor BigInt
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  apartment Apartment @relation(fields: [apartmentId, environment], references: [id, environment], onDelete: Restrict)
+
+  @@id([id, environment])
+  @@index([environment, apartmentId, periodStart])
+}

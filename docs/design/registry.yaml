@@ -1,0 +1,19 @@
+version: 1
+status: approved
+screens:
+  - id: DS-001
+    name: Dashboard administrator
+    route: /
+    audience: administrator/casier (rolurile exacte necesită confirmare)
+    status: approved
+    mock: mocks/dashboard-admin-draft.html
+    viewports:
+      - desktop
+      - mobile
+    states:
+      - loading
+      - empty
+      - error
+      - success
+    data: "Fără date reale; indicatorii din mock sunt placeholders goi."
+    approval: "Aprobat de utilizator după revizuire vizuală desktop și mobil, 2026-11-19."

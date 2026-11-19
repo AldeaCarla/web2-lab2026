@@ -1,6 +1,6 @@
 # P25 — Plan de implementare
 
-**Status:** plan aprobat; implementarea aplicației nu a început.
+**Status:** plan aprobat; Build 1 (fundația bazei de date) este verificat, iar Build 2 implementează seed-ul DEMO, fișierele demonstrative și dashboard-ul DS-001 conectat la datele DEMO. Parsarea și importul bancar, reconcilierea și celelalte fluxuri de business nu au început. Criteriul de pornire completă pentru etapa Fundament nu a fost încă verificat.
 
 **Scop:** aplicație web pentru reconcilierea extraselor bancare ale unei asociații, cu import din formate diferite, asocierea tranzacțiilor cu membrii și obligațiile, calculul penalităților, rapoarte PDF și portal pentru membri.
 
@@ -86,7 +86,7 @@ Raportul de reconciliere trebuie să închidă exact: **sold inițial + încasă
 
 1. **Fundament:** repository configurat cu Next.js, TypeScript, PostgreSQL, Prisma, Docker și structură de directoare; aplicația și baza pornesc prin comenzile documentate.
 2. **Model de date:** entitățile și relațiile aprobate sunt modelate, migrările se aplică pe o bază goală, iar mediile sunt izolate.
-3. **Date demonstrative:** 20 de apartamente, 3 luni de obligații, două formate bancare demo, RON și marcaj DEMO vizibil.
+3. **Date demonstrative:** 20 de apartamente DEMO și exact 60 de obligații (una per apartament pentru fiecare dintre trei luni); două fișiere fictive documentate (CSV și JSON), sume exprimate în RON și marcaj DEMO vizibil. Criteriul este verificat prin teste DB pentru seed și dashboard și prin verificări ale fișierelor/documentației. Fișierele sunt exemple independente, fără parser sau import; acestea rămân pentru etapa 4.
 4. **Import bancar:** parser separat pentru fiecare format, previzualizare, validare, deduplicare și import idempotent tranzacțional.
 5. **Reconciliere:** potriviri explicabile după criteriile aprobate, revizuire manuală pentru tranzacțiile incerte și reguli învățate cu audit.
 6. **Alocări și penalități:** plăți parțiale, avansuri, supraplăți și plăți pe mai multe luni; penalități configurabile și testate.

@@ -1,0 +1,173 @@
+import {
+  formatDemoPeriod,
+  formatMinorAsRon,
+  getDemoDashboardSummary,
+} from "../lib/demo-dashboard-data";
+
+export const dynamic = "force-dynamic";
+
+function DemoBadge() {
+  return (
+    <span className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-100 px-3 py-2 text-xs font-bold tracking-wide text-amber-950">
+      <span aria-hidden="true" className="h-2 w-2 rounded-full bg-amber-600" />
+      DEMO · DATE FICTIVE
+    </span>
+  );
+}
+
+function DashboardFrame({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+      <aside className="hidden border-r border-slate-200 bg-white px-5 py-7 lg:flex lg:flex-col lg:gap-8">
+        <div className="text-xs font-bold tracking-[0.15em] text-slate-600">
+          ASOCIAȚIE · ADMINISTRARE
+        </div>
+        <DemoBadge />
+        <nav aria-label="Navigare principală" className="grid gap-2 text-sm">
+          <a aria-current="page" className="rounded-xl bg-blue-50 px-4 py-3 font-semibold text-blue-800" href="#dashboard">
+            Dashboard
+          </a>
+          <span className="rounded-xl px-4 py-3 text-slate-500">Extrase bancare</span>
+          <span className="rounded-xl px-4 py-3 text-slate-500">Potriviri</span>
+          <span className="rounded-xl px-4 py-3 text-slate-500">Obligații</span>
+          <span className="rounded-xl px-4 py-3 text-slate-500">Apartamente</span>
+          <span className="rounded-xl px-4 py-3 text-slate-500">Rapoarte</span>
+        </nav>
+        <p className="mt-auto rounded-xl bg-amber-50 p-4 text-xs leading-5 text-amber-950">
+          Mediul activ este <strong>DEMO</strong>. Toate datele afișate sunt fictive.
+        </p>
+      </aside>
+
+      <div className="min-w-0">
+        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 sm:px-8 lg:justify-end">
+          <span className="text-xs font-bold tracking-[0.12em] text-slate-600 lg:hidden">
+            ASOCIAȚIE · ADMINISTRARE
+          </span>
+          <DemoBadge />
+        </header>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Metric({ label, value, detail }: { label: string; value: string; detail?: string }) {
+  return (
+    <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h2 className="text-sm font-medium text-slate-600">{label}</h2>
+      <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">{value}</p>
+      {detail ? <p className="mt-2 text-xs leading-5 text-slate-500">{detail}</p> : null}
+    </article>
+  );
+}
+
+export default async function Home() {
+  let summary;
+
+  try {
+    summary = await getDemoDashboardSummary();
+  } catch {
+    return (
+      <DashboardFrame>
+        <main className="mx-auto grid w-full max-w-7xl gap-6 px-5 py-8 sm:px-8" id="dashboard">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-blue-700">Dashboard administrator</p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Datele DEMO nu sunt disponibile</h1>
+          </div>
+          <section aria-live="polite" className="rounded-2xl border border-red-200 bg-white p-6 text-sm leading-6 text-red-900">
+            Nu am putut citi sumarul din baza de date. Valorile financiare nu sunt afișate.
+          </section>
+        </main>
+      </DashboardFrame>
+    );
+  }
+
+  const isEmpty = summary.apartmentCount === 0 && summary.obligationCount === 0;
+
+  return (
+    <DashboardFrame>
+      <main className="mx-auto grid w-full max-w-7xl gap-6 px-5 py-8 sm:px-8" id="dashboard">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-blue-700">
+              Dashboard administrator
+            </p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Sumar DEMO</h1>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
+              Valorile de mai jos sunt agregate din înregistrările DEMO din baza de date. Fișierele CSV și JSON demonstrative nu au fost importate.
+            </p>
+          </div>
+          <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+            Extrase înregistrate: <strong className="text-slate-950">{summary.statementCount}</strong>
+            <span aria-hidden="true"> · </span>
+            Tranzacții înregistrate: <strong className="text-slate-950">{summary.transactionCount}</strong>
+          </p>
+        </div>
+
+        {isEmpty ? (
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 text-sm leading-6 text-slate-600">
+            Nu există încă apartamente sau obligații DEMO în baza de date. Rulează seed-ul DEMO pentru datele demonstrative aprobate.
+          </section>
+        ) : null}
+
+        <section aria-label="Sumar obligații DEMO" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <Metric label="Apartamente DEMO" value={String(summary.apartmentCount)} />
+          <Metric label="Obligații DEMO" value={String(summary.obligationCount)} />
+          <Metric label="Perioade cu obligații" value={String(summary.periodCount)} />
+          <Metric
+            label="Principal total al obligațiilor"
+            value={formatMinorAsRon(summary.totalObligationMinor)}
+            detail="Sumă calculată din amountMinor; nu reprezintă restanțe sau sold rămas."
+          />
+        </section>
+
+        <div className="grid gap-4 xl:grid-cols-2">
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-lg font-semibold text-slate-950">Obligații pe perioadă</h2>
+              <span className="text-xs text-slate-500">Sume în RON</span>
+            </div>
+            {summary.obligationsByPeriod.length ? (
+              <ul className="mt-4 divide-y divide-slate-100">
+                {summary.obligationsByPeriod.map((period) => (
+                  <li className="flex items-center justify-between gap-4 py-3 text-sm" key={period.periodStart.toISOString()}>
+                    <span className="font-medium capitalize text-slate-800">{formatDemoPeriod(period.periodStart)}</span>
+                    <span className="text-right text-slate-600">
+                      {period.count} obligații · {formatMinorAsRon(period.totalMinor)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-4 text-sm text-slate-600">Nu există obligații DEMO de afișat.</p>
+            )}
+          </section>
+
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-semibold text-slate-950">Extrase și potriviri</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Fișierele fictive CSV și JSON sunt exemple documentate. Importul și parsarea lor nu fac parte din Build 2.
+            </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl bg-slate-50 p-4">
+                <p className="text-sm font-semibold text-slate-800">Tranzacții potrivite</p>
+                <p className="mt-2 text-sm text-slate-600">Nu sunt disponibile: potrivirile nu sunt implementate.</p>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-4">
+                <p className="text-sm font-semibold text-slate-800">De verificat</p>
+                <p className="mt-2 text-sm text-slate-600">Nu sunt disponibile: fluxul de import nu este implementat.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-semibold text-slate-950">Restanțe și plăți parțiale</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            Nu sunt calculate în Build 2: modelul curent nu conține alocări de plăți. Principalul obligațiilor afișat mai sus nu este sold restant.
+          </p>
+        </section>
+      </main>
+    </DashboardFrame>
+  );
+}

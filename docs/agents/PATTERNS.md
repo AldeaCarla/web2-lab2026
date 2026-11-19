@@ -5,5 +5,11 @@
 <!-- graffino-agentic:end -->
 
 ## Index
+- PATTERN-001 · Seed DEMO repetabil fără suprascriere · candidate
 
 ---
+
+## PATTERN-001 · Seed DEMO repetabil fără suprascriere
+- **Status:** candidate
+- **How:** Pentru fixture-uri DEMO, generează identificatori stabili și inserează tranzacțional cu mediu explicit și `ON CONFLICT DO NOTHING`; nu șterge și nu actualiza rânduri existente.
+- **Example:** `prisma/seed-demo.mjs`.

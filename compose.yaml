@@ -1,0 +1,23 @@
+name: p25
+
+services:
+  postgres:
+    image: postgres:18.7
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-p25_demo}
+      POSTGRES_DB: ${POSTGRES_DB:-p25_demo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Complete POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - p25_postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  p25_postgres_data:

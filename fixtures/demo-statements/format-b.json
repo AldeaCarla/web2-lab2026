@@ -1,0 +1,25 @@
+{
+  "environment": "DEMO",
+  "format_name": "P25 fictional statement JSON",
+  "currency": "RON",
+  "period": {
+    "from": "2026-01-01",
+    "to": "2026-01-31"
+  },
+  "entries": [
+    {
+      "bookedAt": "2026-01-20T10:15:00Z",
+      "flow": "CREDIT",
+      "amountMinor": 10000,
+      "transactionRef": "JSON-DEMO-001",
+      "memo": "Incasare complet fictiva, apartamentul DEMO 02"
+    },
+    {
+      "bookedAt": "2026-01-25T13:30:00Z",
+      "flow": "DEBIT",
+      "amountMinor": 3200,
+      "transactionRef": "JSON-DEMO-002",
+      "memo": "Plata fictiva de exemplu"
+    }
+  ]
+}
