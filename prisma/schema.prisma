@@ -16,9 +16,97 @@ model User {
   id          String   @id @default(uuid()) @db.Uuid
   email       String   @unique
   displayName String?
+  image       String?
+  emailVerified Boolean @default(false)
+  disabledAt DateTime? @db.Timestamptz(6)
   createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
   grants UserRole[]
+  sessions Session[]
+  accounts Account[]
+  invitations Invitation[] @relation("InvitedBy")
+  auditAsActor AuthAuditEvent[] @relation("AuditActor")
+  auditAsTarget AuthAuditEvent[] @relation("AuditTarget")
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  expiresAt DateTime @db.Timestamptz(6)
+  token     String   @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+  ipAddress String?
+  userAgent String?
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String   @id @default(uuid()) @db.Uuid
+  accountId             String
+  providerId            String
+  userId                String   @db.Uuid
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(6)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(6)
+  scope                 String?
+  password              String?
+  createdAt             DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([userId])
+  @@unique([providerId, accountId])
+}
+
+model Verification {
+  id         String   @id @default(uuid()) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([identifier])
+}
+
+model Invitation {
+  id         String   @id @default(uuid()) @db.Uuid
+  email      String
+  roleCode   String
+  tokenHash  String   @unique
+  expiresAt  DateTime @db.Timestamptz(6)
+  acceptedAt DateTime? @db.Timestamptz(6)
+  revokedAt  DateTime? @db.Timestamptz(6)
+  invitedBy  String   @db.Uuid
+  inviter    User     @relation("InvitedBy", fields: [invitedBy], references: [id], onDelete: Restrict)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([email, expiresAt])
+}
+
+model AuthAuditEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String   @db.Uuid
+  targetId   String?  @db.Uuid
+  actor      User     @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+  target     User?    @relation("AuditTarget", fields: [targetId], references: [id], onDelete: Restrict)
+  action     String
+  details    Json
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([targetId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model AuthSetup {
+  id          Int      @id @default(1)
+  completedAt DateTime? @db.Timestamptz(6)
 }
 
 model Role {

@@ -40,7 +40,7 @@ Ask: **does this change something already approved?**
 <!-- graffino-agentic:end -->
 
 ## 1. What this repo is
-P25 is a web application for one association per installation; it is not multi-tenant. The repository contains the initial PostgreSQL/Prisma foundation, an isolated DEMO dashboard and seed, and fictional statement examples. The approved plan also includes bank reconciliation, obligations and payments, penalties, a complete expense module, reports, and a member portal; those later flows are not implemented yet. Keep financial and accounting unknowns open until the administrator or accountant confirms them.
+P25 is a web application for one association per installation; it is not multi-tenant. Stages 0–4 are complete. Stage 2's data model is accepted as a design basis, but remains a proposal and is not the definitive database schema. The repository contains the initial PostgreSQL/Prisma foundation, an isolated DEMO dashboard and seed, fictional statement examples, and Stage 4 authentication, sessions, and server-side authorization. Bank import is Stage 5. Bank reconciliation, obligations and payments, penalties, a complete expense module, reports, and a member portal are later flows and are not implemented yet. Keep financial and accounting unknowns open until the administrator or accountant confirms them.
 
 ## 2. Stack and commands
 The approved stack is recorded in D-001. Local versions and commands are recorded in README.md; unresolved operational details remain in Q-002.

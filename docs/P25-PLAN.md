@@ -1,6 +1,6 @@
 # P25 — Plan de implementare
 
-**Status:** planul oficial BUILD GENERAL P25 este aprobat. Fundația existentă include schema inițială, serviciu PostgreSQL de test izolat, seed DEMO, fișiere fictive și dashboard-ul DS-001. Importul, reconcilierea, cheltuielile și celelalte fluxuri de business nu au început. Implementarea continuă numai în ordinea etapelor de mai jos.
+**Status:** planul oficial BUILD GENERAL P25 este aprobat. Etapele 0–4 sunt încheiate. Etapa 2 și modelul din `P25-DATA-MODEL-PROPOSAL.md` sunt acceptate ca bază de proiectare, dar modelul rămâne propunere și nu este schema definitivă implementată în baza de date. Fundația existentă include schema inițială, serviciu PostgreSQL de test izolat, seed DEMO, fișiere fictive, dashboard-ul DS-001 și autentificarea/administrarea conturilor din Etapa 4. Importul, reconcilierea, cheltuielile și celelalte fluxuri de business nu au început. Importul bancar este Etapa 5. Implementarea continuă numai în ordinea etapelor de mai jos.
 
 **Scop:** aplicație web pentru o singură asociație per instalare, fără multi-tenancy. P25 gestionează importul extraselor, tranzacțiile, obligațiile și plățile, modulul complet de cheltuieli, reconcilierea, penalitățile configurabile, rapoartele și portalul membrilor.
 
@@ -8,7 +8,7 @@ Planul pornește de la cerințele P25 furnizate și aprobate de utilizator. Necu
 
 Contractele propuse pentru Etapa 1 sunt în [P25-FINANCIAL-CONTRACTS.md](contracts/P25-FINANCIAL-CONTRACTS.md). Ele separă deciziile aprobate de regulile care așteaptă confirmarea administratorului sau contabilului; schema și migrările nu se schimbă înaintea aprobării și a intrărilor necesare.
 
-Propunerea de model pentru Etapa 2 este în [P25-DATA-MODEL-PROPOSAL.md](plans/P25-DATA-MODEL-PROPOSAL.md). Este analiză documentară, nu schema aprobată.
+Modelul de date pentru Etapa 2 este descris în [P25-DATA-MODEL-PROPOSAL.md](plans/P25-DATA-MODEL-PROPOSAL.md). Etapa 2 este acceptată ca bază de proiectare; modelul rămâne propunere, nu schemă definitivă, și nu este implementat integral în schema Prisma sau migrarea curentă.
 
 ## Stack
 
@@ -45,7 +45,7 @@ Fiecare instalare deservește o singură asociație; nu există identificator de
 - `AuditEvent` — jurnalul acțiunilor relevante.
 - Mediu (`DEMO`/`REAL`) — domeniul fiecărei înregistrări financiare și al relațiilor sale.
 
-Schema Prisma detaliată și constrângerile relaționale se definesc în etapa 2. Ordinea alocării plăților, perioada de grație și parametrii penalităților reale rămân blocați de întrebările deschise.
+Modelul conceptual și propunerea de schemă au fost elaborate în etapa 2 și sunt baza de proiectare acceptată. Implementarea lor în Prisma și migrări rămâne un pas separat, supus întrebărilor deschise relevante. Ordinea alocării plăților, perioada de grație și parametrii penalităților reale rămân neclarificate.
 
 ## API propus
 
@@ -96,14 +96,15 @@ Raportul de reconciliere trebuie să închidă exact: **sold inițial + încasă
 
 0. **Baseline — închis:** branch, repository, runtime, Docker/PostgreSQL, migrarea existentă, testele, typecheck, lint, build Webpack, izolarea DB de test și comparația documentației au fost verificate; datele DEMO/REAL au rămas nemodificate.
 1. **Decizii de produs și contracte financiare — închis:** `P25-FINANCIAL-CONTRACTS.md` este acceptat ca bază de proiectare, nu ca aprobare finală a regulilor financiare. Întrebările către administrator/contabil rămân deschise.
-2. **Model de date — propus, în așteptarea aprobării:** modelul complet și lacunele față de schema existentă sunt documentate în `plans/P25-DATA-MODEL-PROPOSAL.md`. După aprobarea modelului și răspunsul la întrebările care îi afectează structura, schema se actualizează, migrarea se revizuiește și se aplică pe o bază goală, iar mediile rămân izolate.
-3. **Date demonstrative:** 20 de apartamente DEMO și exact 60 de obligații Build 2 (una per apartament pentru fiecare dintre trei luni); două fișiere fictive documentate (CSV și JSON), sume exprimate în RON și marcaj DEMO vizibil. Setul sintetic documentat în `fixtures/demo-stage3/` adaugă scenarii pentru istoric de apartenență, obligații, tranzacții, alocări ipotetice, referințe neclare, facturi/plăți de furnizori, corecții și reversări. Numai entitățile suportate de schema curentă se încarcă în baza izolată `p25_test`; scenariile pentru furnizori, alocări, corecții și penalități rămân descriptive până la aprobarea modelului și clarificarea întrebărilor deschise. Nicio regulă financiară ipotetică din fixture-uri nu devine regulă aprobată. Criteriile Build 2 sunt verificate separat de scenariile Stage 3. Fișierele sunt exemple independente, fără parser sau import; acestea rămân pentru etapa 4.
-4. **Import bancar:** parser separat pentru fiecare format, previzualizare, validare, deduplicare și import idempotent tranzacțional.
-5. **Reconciliere:** potriviri explicabile după criteriile aprobate, revizuire manuală pentru tranzacțiile incerte și reguli învățate cu audit.
-6. **Alocări, cheltuieli și penalități:** plăți parțiale, avansuri și supraplăți; modul complet de cheltuieli cu furnizori, facturi, categorii, documente justificative, plăți integrale/parțiale, solduri neachitate și corecții; plăți furnizor legate de tranzacții fără dublare; penalități configurabile și testate. Necunoscutele financiare/contabile rămân blocate până la confirmare.
-7. **Rapoarte:** lista de plată PDF, raport de reconciliere și rapoarte de cheltuieli; soldul se închide exact.
-8. **Portal și securitate:** portal membru, RBAC, autorizare pe server, audit, separare DEMO/REAL și acces numai la datele permise într-o instalare pentru o singură asociație.
-9. **Testare și livrare:** teste Vitest și Playwright, GitHub Actions, Docker și documentație. Deploy-ul necesită o aprobare separată.
+2. **Model de date — închis ca bază de proiectare:** `plans/P25-DATA-MODEL-PROPOSAL.md` este acceptat ca referință de proiectare. Modelul rămâne propunere, nu schemă definitivă; schema Prisma și migrarea actuală implementează numai fundația inițială. Orice extindere structurală ulterioară necesită o propunere concretă și clarificarea întrebărilor deschise care îi afectează structura.
+3. **Date demonstrative — închis:** 20 de apartamente DEMO și exact 60 de obligații Build 2 (una per apartament pentru fiecare dintre trei luni); două fișiere fictive documentate (CSV și JSON), sume exprimate în RON și marcaj DEMO vizibil. Setul sintetic documentat în `fixtures/demo-stage3/` adaugă scenarii pentru istoric de apartenență, obligații, tranzacții, alocări ipotetice, referințe neclare, facturi/plăți de furnizori, corecții și reversări. Numai entitățile suportate de schema curentă se încarcă în baza izolată `p25_test`; scenariile pentru furnizori, alocări, corecții și penalități rămân descriptive. Nicio regulă financiară ipotetică din fixture-uri nu devine regulă aprobată. Fișierele sunt exemple independente, fără parser sau import; importul este în Etapa 5.
+4. **Autentificare, sesiuni și autorizare — închis:** Better Auth/Prisma, invitații, sesiuni, verificări server-side, roluri, separarea DEMO/REAL, administrarea conturilor și auditul operațiunilor de cont sunt implementate și verificate. Schema și migrarea Etapei 4 sunt adăugate fără modificarea migrației inițiale. Conform D-011, sesiunea persistentă nu expiră obișnuit după 12 ore, dar poate expira înainte de delogarea manuală, cel târziu după 400 de zile. Fluxul de recuperare a parolei este pregătit prin sender configurabil; livrarea efectivă a e-mailurilor necesită configurarea ulterioară a unui furnizor. Q-018 rămâne deschis pentru portalul membrilor din etapa ulterioară și nu blochează închiderea Etapei 4. Auditul npm curent este documentat în `docs/security/DEPENDENCY-AUDIT-2026-11-26.md`; nu s-au aplicat remedieri automate.
+5. **Import bancar:** parser separat pentru fiecare format, previzualizare, validare, deduplicare și import idempotent tranzacțional. Formatele, câmpurile și cheile reale rămân blocate de Q-004 și Q-012; fișierele DEMO nu se prezintă drept formate bancare reale.
+6. **Reconciliere:** potriviri explicabile după criteriile aprobate, revizuire manuală pentru tranzacțiile incerte și reguli învățate cu audit.
+7. **Alocări, cheltuieli și penalități:** plăți parțiale, avansuri și supraplăți; modul complet de cheltuieli cu furnizori, facturi, categorii, documente justificative, plăți integrale/parțiale, solduri neachitate și corecții; plăți furnizor legate de tranzacții fără dublare; penalități configurabile și testate. Necunoscutele financiare/contabile rămân blocate până la confirmare.
+8. **Rapoarte:** lista de plată PDF, raport de reconciliere și rapoarte de cheltuieli; soldul se închide exact.
+9. **Portal membri și audit:** portal membru, audit, separare DEMO/REAL și acces numai la datele permise într-o instalare pentru o singură asociație. Autorizarea server-side și sesiunile sunt stabilite în Etapa 4; Q-018 continuă să blocheze regulile de asociere membru–cont.
+10. **Testare și livrare:** teste Vitest și Playwright, GitHub Actions, Docker și documentație. Deploy-ul necesită o aprobare separată.
 
 ## Întrebări deschise
 

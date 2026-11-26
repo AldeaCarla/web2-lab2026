@@ -1,6 +1,6 @@
 # Plan propus — modelul bazei de date și migrarea inițială P25
 
-**Stare:** propunere pentru prima bucată de implementare; nu este aprobată pentru execuție. Nu modifică schema Prisma. Câmpurile și constrângerile de mai jos sunt propuneri de modelare, supuse revizuirii înainte de implementare.
+**Stare:** plan istoric de modelare; Etapa 2 a acceptat `P25-DATA-MODEL-PROPOSAL.md` ca bază de proiectare. Acest document mai vechi rămâne doar o propunere tehnică, nu este aprobat pentru execuție și nu definește schema definitivă. Nu modifică schema Prisma. Câmpurile și constrângerile de mai jos rămân propuneri supuse revizuirii înainte de implementare.
 
 **Limită de autoritate:** acest plan de modelare este mai vechi și mai îngust decât planul oficial BUILD GENERAL P25. Nu poate restrânge scope-ul aprobat sau schimba deciziile D-006/D-009/D-010. BUILD GENERAL cere o singură asociație per instalare și modulul complet de cheltuieli: furnizori, facturi, categorii, documente justificative, plăți integrale/parțiale, solduri neachitate, corecții și rapoarte. Nicio mișcare reprezentată de o plată furnizor și tranzacția sa bancară nu se numără de două ori. Tratamentul contabil rămâne Q-015; acest text nu aprobă reguli contabile.
 
@@ -170,7 +170,7 @@ Modelul de business trebuie să acopere furnizori, facturi, categorii, documente
 
 | Sursă | Verdict pentru acest plan |
 |---|---|
-| `docs/P25-PLAN.md`, etapa 2 și modelul conceptual | Urmat ca bază; detaliile rămân propuse până la aprobare. |
+| `docs/P25-PLAN.md`, etapa 2 și `P25-DATA-MODEL-PROPOSAL.md` | Acceptat ca bază de proiectare; detaliile rămân propuse și nu sunt schema definitivă. |
 | D-001 — stack | Urmat: PostgreSQL și Prisma. |
 | D-002 — sume în bani întregi | Urmat: fără `float`. |
 | D-003 — import idempotent | Urmat ca cerință pentru cheile de deduplicare; formula rămâne neconfirmată. |
@@ -192,6 +192,6 @@ Modelul de business trebuie să acopere furnizori, facturi, categorii, documente
 - Rezolvarea întrebărilor care determină obligațiile, alocările și penalitățile.
 - Confirmarea opțiunii tehnice de izolare la nivelul bazei după verificarea Prisma.
 
-## Audit de compatibilitate Etapa 1
+## Audit istoric de compatibilitate Etapa 1
 
-Contractele de produs și financiare din [`docs/contracts/P25-FINANCIAL-CONTRACTS.md`](../contracts/P25-FINANCIAL-CONTRACTS.md) au fost acceptate ca bază de proiectare, fără închiderea regulilor financiare. Modelul complet și lacunele față de schema existentă sunt analizate acum în `P25-DATA-MODEL-PROPOSAL.md`; acest document vechi rămâne subordonat ambelor și nu se execută. Q-004–Q-018 continuă să blocheze câmpurile, relațiile, cheile, istoricul și formulele care depind de ele.
+Contractele de produs și financiare din [`docs/contracts/P25-FINANCIAL-CONTRACTS.md`](../contracts/P25-FINANCIAL-CONTRACTS.md) au fost acceptate ca bază de proiectare, fără închiderea regulilor financiare. Modelul complet și lacunele față de schema existentă sunt documentate în `P25-DATA-MODEL-PROPOSAL.md`, acceptat tot ca bază de proiectare, nu ca schemă definitivă. Acest document istoric rămâne subordonat planului oficial și propunerii Etapei 2; nu se execută fără proiectare și aprobare ulterioară. Q-004–Q-018 continuă să blocheze câmpurile, relațiile, cheile, istoricul și formulele care depind de ele.

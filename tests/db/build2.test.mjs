@@ -88,13 +88,20 @@ describe("datele demonstrative Build 2", () => {
 
   it("conectează sumarul dashboard-ului doar la agregatele din DEMO", async () => {
     const summary = await getDemoDashboardSummary();
-
-    expect(summary.apartmentCount).toBe(20);
-    expect(summary.obligationCount).toBe(60);
-    expect(summary.periodCount).toBe(3);
-    expect(summary.totalObligationMinor).toBe(600000n);
-    expect(summary.obligationsByPeriod).toHaveLength(3);
-    expect(summary.obligationsByPeriod.every((period) => period.count === 20)).toBe(true);
+    const expected = await pool.query(`
+      SELECT (SELECT count(*)::int FROM "Apartment" WHERE environment = 'DEMO') AS apartments,
+             (SELECT count(*)::int FROM "Obligation" WHERE environment = 'DEMO') AS obligations,
+             (SELECT COALESCE(sum("amountMinor"), 0)::text FROM "Obligation" WHERE environment = 'DEMO') AS total_minor,
+             (SELECT count(*)::int FROM "Statement" WHERE environment = 'DEMO') AS statements,
+             (SELECT count(*)::int FROM "Transaction" WHERE environment = 'DEMO') AS transactions
+    `);
+    expect(summary.apartmentCount).toBe(expected.rows[0].apartments);
+    expect(summary.obligationCount).toBe(expected.rows[0].obligations);
+    expect(summary.totalObligationMinor).toBe(BigInt(expected.rows[0].total_minor));
+    expect(summary.statementCount).toBe(expected.rows[0].statements);
+    expect(summary.transactionCount).toBe(expected.rows[0].transactions);
+    expect(summary.obligationsByPeriod.reduce((total, period) => total + period.count, 0)).toBe(summary.obligationCount);
+    expect(summary.obligationsByPeriod.reduce((total, period) => total + period.totalMinor, 0n)).toBe(summary.totalObligationMinor);
   });
 
   it("formatează sume BIGINT fără pierdere de precizie", () => {

@@ -24,6 +24,7 @@
 - Q-016 · Profilul asociației per instalare
 - Q-017 · Semantica intervalelor de apartenență
 - Q-018 · Legătura membru–cont de portal
+- Q-019 · Durata maximă tehnică a sesiunii · _answered_
 
 ---
 
@@ -134,3 +135,9 @@
 - **Blocks:** Acordarea accesului din portal la datele unui membru și revocarea accesului fără expunerea datelor altui membru.
 - **Who answers:** Administratorul asociației
 - **Options, impact, information needed:** Un cont pentru un membru; un cont pentru mai mulți membri ai aceleiași gospodării; acces delegat cu perioadă; dezactivarea portalului până la verificare. Impactul privește autorizarea și datele personale. Sunt necesare regula de reprezentare, verificarea identității, procedura de revocare și exemple de cazuri. Vezi rândul Q-018 din `docs/contracts/P25-FINANCIAL-CONTRACTS.md`.
+
+## Q-019 · Durata maximă tehnică a sesiunii
+- **Status:** answered
+- **Blocks:** Nimic. D7 este clarificată pentru implementarea Etapei 4.
+- **Evidence:** Aprobarea explicită a utilizatorului, 2026-11-26.
+- **Answer:** Sesiunea persistentă nu expiră în mod obișnuit după 12 ore și folosește limita Better Auth de maximum 400 de zile. Poate expira înainte de delogarea manuală.

@@ -1,7 +1,7 @@
 # P25 — contracte de produs și financiare
 
 **Etapă:** 1 — decizii de produs și contracte financiare  
-**Stare:** acceptat de utilizator ca bază de proiectare pentru Etapa 2; nu reprezintă aprobarea finală a regulilor financiare/contabile și nu autorizează singur modificarea schemei.  
+**Stare:** acceptat de utilizator ca bază de proiectare pentru Etapa 2; nu reprezintă aprobarea finală a regulilor financiare/contabile și nu definește singur schema definitivă.
 **Autoritate:** planul BUILD GENERAL P25 și deciziile D-001–D-010. Întrebările deschise blochează orice regulă dependentă de răspunsul lor.
 
 ## 1. Reguli aprobate
@@ -109,8 +109,8 @@ Schema de mai jos este observată în `prisma/schema.prisma` și migrarea iniți
 | Rapoarte/reconciliere | Niciun model `ReconciliationRun`; D-008 este constrângere de produs | Lipsesc snapshot-ul, diferența, proveniența componentelor și integrarea cheltuielilor fără dublare (Q-004/Q-015). |
 | Audit | Niciun model de audit | Lipsesc actorul, evenimentul și traseul corecțiilor; conținutul/retentia trebuie corelate cu Q-011/Q-014/Q-015. |
 
-## 5. Intrări pentru Etapa 2
+## 5. Clarificări înainte de implementarea schemei
 
 Înainte de aprobarea schemei, administratorul/contabilul răspunde la întrebările care schimbă structura sau semantica: Q-005–Q-008, Q-010–Q-018, plus formatele Q-004 pentru import. Se aprobă separat ce modelează schema, ce rămâne configurație și ce rămâne derivat. D-006/D-009/D-010 și D-002 nu se schimbă.
 
-Etapa 2 poate propune entități și relații neutre pentru conceptele confirmate, dar nu trebuie să inventeze reguli de penalizare, scadențe, alocare sau contabilizare. Până la aprobarea contractelor, nu se modifică schema Prisma și nu se creează migrare.
+Modelul Etapei 2 a fost acceptat ca bază de proiectare. Entitățile și relațiile propuse nu trebuie să inventeze reguli de penalizare, scadențe, alocare sau contabilizare. Schema Prisma și migrările existente nu au fost extinse cu acest model; modificările structurale se fac numai după clarificarea întrebărilor deschise care le afectează și aprobarea unei propuneri concrete.

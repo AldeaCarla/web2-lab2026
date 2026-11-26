@@ -1,6 +1,6 @@
 # P25 — propunere de model de date pentru Etapa 2
 
-**Stare:** propunere pentru revizuire; nu este aprobată pentru implementare. Nu modifică `schema.prisma`, migrările sau datele.  
+**Stare:** acceptată ca bază de proiectare pentru Etapa 2; conținutul rămâne model propus, nu schemă definitivă și nu este implementat integral în `schema.prisma` sau migrări. Acest document nu modifică schema, migrările sau datele.
 **Bază:** [contractele Etapei 1](../contracts/P25-FINANCIAL-CONTRACTS.md), D-001–D-010 și Q-004–Q-018.  
 **Scop:** descrie un model complet, relațiile și integritatea necesare pentru P25; răspunsurile financiare încă necunoscute rămân configurabile sau blochează câmpul/regula dependentă.
 
@@ -147,15 +147,15 @@ Schema actuală are `User`, `Role`, `UserRole`, `Apartment`, `Member`, `Apartmen
 | Snapshot raport | `ReportRun` doar pentru exporturi distribuite | PDF on-demand fără persistență | Snapshot-ul ajută trasabilitatea, dar implică retenție și copiere de date; Q-010/Q-011/Q-015. |
 | Statusuri | Status minim derivat unde se poate | Statusuri persistate pe entități | Status duplicat poate diverge de plăți/corecții; definițiile trebuie aprobate înainte de enum-uri. |
 
-## 6. Intrări și recomandare pentru Etapa 3
+## 6. Notă privind Etapa 3 încheiată
 
-Înaintea implementării de date demonstrative din Etapa 3, este necesară aprobarea structurală a acestui model sau a unei variante revizuite. Etapa 3 poate introduce doar fixture-uri fictive marcate DEMO pentru entitățile și regulile deja aprobate; nu trebuie să transforme opțiunile Q-004–Q-017 în defaults.
+Etapa 3 este încheiată. Fixture-urile fictive DEMO au fost limitate la entitățile pe care schema curentă le suportă; scenariile care presupun furnizori, alocări, corecții sau penalități rămân descriptive. Aprobarea acestui document ca bază de proiectare nu transformă opțiunile Q-004–Q-018 în reguli sau schemă definitivă.
 
-Pentru etapa imediat următoare a modelării, recomand:
+Pentru orice implementare structurală viitoare bazată pe acest model, rămân necesare:
 
 1. Administratorul/contabilul clarifică întâi Q-015 (facturi, plăți furnizor, corecții și baza rapoartelor), apoi Q-013/Q-017 și Q-005–Q-008 (obligații, responsabilitate, penalități, alocări).
 2. Se examinează extrase reale anonimizate pentru Q-004/Q-012 și se aprobă semantica `Transaction`/idempotency înainte de constrângeri unice.
 3. Se confirmă Q-010/Q-011/Q-016 pentru liste, rapoarte, profil și retenție.
-4. Abia după aprobarea contractelor și a modelului se editează Prisma și se generează migrări; nicio schemă nu se schimbă în acest document.
+4. Se pregătește și se aprobă o propunere concretă pentru modificările Prisma și migrare; acest document nu schimbă schema și nu fixează singur regulile încă deschise.
 
 Q-003 (release) rămâne operațional și nu schimbă structura financiară propusă.

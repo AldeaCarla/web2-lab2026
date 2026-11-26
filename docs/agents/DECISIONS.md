@@ -17,6 +17,7 @@
 - D-008 · Închiderea exactă a raportului de reconciliere
 - D-009 · O singură asociație per instalare
 - D-010 · Fără contabilizarea dublă a plăților către furnizori
+- D-011 · Sesiune persistentă cu limita tehnică de 400 de zile
 
 ---
 
@@ -36,13 +37,13 @@
 - **Status:** approved
 - **Rule:** Importul extraselor este idempotent, iar parserul fiecărui format bancar este izolat. Importul confirmat validează și deduplică datele înainte de salvarea tranzacțională.
 - **Why:** Reimportul nu trebuie să creeze tranzacții duplicate sau să lase un import parțial.
-- **Evidence:** Regulile obligatorii și etapa 4 din planul P25 aprobat.
+- **Evidence:** Regulile obligatorii din planul P25 aprobat; importul este planificat la Etapa 5 în ordinea curentă.
 
 ## D-004 · Potriviri explicabile și revizuire manuală
 - **Status:** approved
 - **Rule:** Fiecare potrivire automată păstrează explicația și scorul; tranzacțiile incerte ajung la revizuire manuală.
 - **Why:** Administratorul trebuie să poată verifica motivul unei potriviri și să decidă cazurile incerte.
-- **Evidence:** Regulile obligatorii și etapa 5 din planul P25 aprobat.
+- **Evidence:** Regulile obligatorii din planul P25 aprobat; potrivirile sunt planificate la Etapa 6 în ordinea curentă.
 
 ## D-005 · Penalități configurabile
 - **Status:** approved
@@ -60,7 +61,7 @@
 - **Status:** approved
 - **Rule:** Accesul la date se verifică pe server în funcție de rol și de utilizator; interfața client nu este o limită de securitate.
 - **Why:** Restricțiile trebuie să se aplice chiar dacă un utilizator modifică cererea sau identificatorii trimiși.
-- **Evidence:** Regulile obligatorii și etapa 8 din planul P25 aprobat.
+- **Evidence:** Regulile obligatorii din planul P25 aprobat și ordinea curentă a etapelor, cu autentificare și autorizare la Etapa 4.
 
 ## D-008 · Închiderea exactă a raportului de reconciliere
 - **Status:** approved
@@ -79,3 +80,9 @@
 - **Rule:** O plată către furnizor și tranzacția bancară care o reprezintă nu se contabilizează de două ori în totaluri sau rapoarte.
 - **Why:** Evidența cheltuielilor și fluxul bancar trebuie să se reconcilieze fără dublarea aceleiași ieșiri de numerar.
 - **Evidence:** Confirmarea explicită a utilizatorului în planul oficial BUILD GENERAL P25.
+
+## D-011 · Sesiune persistentă cu limita tehnică de 400 de zile
+- **Status:** approved
+- **Rule:** Sesiunea Better Auth este persistentă, fără expirare obișnuită după 12 ore, și are durata maximă tehnică de 400 de zile. Sesiunea poate expira înainte ca utilizatorul să se delogheze manual.
+- **Why:** Better Auth limitează durata cookie-ului persistent la 400 de zile; utilizatorul a aprobat explicit acceptarea acestei limite.
+- **Evidence:** Aprobarea explicită a utilizatorului pentru închiderea Etapei 4, 2026-11-26; implementarea `session.expiresIn` este 400 de zile.

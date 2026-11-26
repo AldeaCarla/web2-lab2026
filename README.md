@@ -8,6 +8,10 @@ Planul P25 acoperă importul controlat de extrase, reconcilierea, obligațiile, 
 
 **În afara stării actuale:** importul bancar, reconcilierea, calculele de penalități, rapoartele și portalul nu sunt încă funcționale. Autentificarea, autorizarea și datele de business nu sunt încă implementate. Nu există încă reguli sau extrase reale confirmate.
 
+## Starea etapelor P25
+
+Etapele 0–3 sunt încheiate. Modelul Etapei 2 este acceptat ca bază de proiectare, dar rămâne propunere și nu este implementat integral în schema Prisma sau în migrarea curentă. Etapa 4 este autentificare, sesiuni și autorizare server-side; importul bancar este planificat pentru Etapa 5. Vezi [planul oficial P25](docs/P25-PLAN.md) pentru ordinea completă.
+
 ## Stack
 
 - Next.js 16 și React 19 cu TypeScript
@@ -31,6 +35,11 @@ Copiează `.env.example` în `.env`. Nu publica `.env` și nu introduce secrete 
 | `POSTGRES_PASSWORD` | Parola locală PostgreSQL; completează o valoare proprie | necompletată în șablon |
 | `DATABASE_URL` | Conexiunea aplicației la baza locală DEMO | `postgresql://p25_demo:<parolă-codificată>@localhost:5432/p25_demo?schema=public` |
 | `P25_TEST_DATABASE_URL` | Endpoint-ul instanței PostgreSQL separate pentru teste | `postgresql://p25_test@127.0.0.1:5433/p25_test?schema=public` |
+| `BETTER_AUTH_SECRET` | Cheia aleatoare Better Auth, minimum 32 de caractere | generează separat pentru fiecare instalare |
+| `BETTER_AUTH_URL` | URL-ul de bază al aplicației folosit de autentificare | `http://localhost:3000` |
+| `P25_BOOTSTRAP_TOKEN` | Secret one-time pentru procedura inițială `/api/auth/bootstrap` | generează separat și șterge după bootstrap |
+
+Etapa 4 este închisă. Better Auth, sesiunile persistente, verificarea rolului/mediului pe server, invitațiile de 48 de ore, limitele administratorilor, bootstrap-ul și dezactivarea conturilor sunt implementate și testate. Conform D-011, sesiunea nu expiră obișnuit după 12 ore, dar poate expira înainte de delogarea manuală, cel târziu după 400 de zile. Recuperarea parolei este pregătită prin sender configurabil; trimiterea efectivă a e-mailurilor necesită alegerea și configurarea ulterioară a furnizorului. Q-018 privește portalul membrilor dintr-o etapă ulterioară. Rezultatul auditului npm și limitele de aplicabilitate sunt documentate în [raportul auditului de dependențe](docs/security/DEPENDENCY-AUDIT-2026-11-26.md); nu s-au aplicat remedieri automate.
 
 Parola din `DATABASE_URL` trebuie să corespundă cu `POSTGRES_PASSWORD`; caracterele speciale se codifică pentru URL.
 

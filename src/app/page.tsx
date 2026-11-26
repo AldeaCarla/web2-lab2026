@@ -3,6 +3,11 @@ import {
   formatMinorAsRon,
   getDemoDashboardSummary,
 } from "../lib/demo-dashboard-data";
+import { requireEnvironmentAccess } from "../lib/authz";
+import { redirect } from "next/navigation";
+import { SignOutButton } from "./sign-out-button";
+import { getAccountsForAdministrator } from "../lib/account-queries";
+import { AccountsPanel } from "./admin/accounts-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +48,7 @@ function DashboardFrame({ children }: { children: React.ReactNode }) {
           <span className="text-xs font-bold tracking-[0.12em] text-slate-600 lg:hidden">
             ASOCIAȚIE · ADMINISTRARE
           </span>
-          <DemoBadge />
+          <div className="flex items-center gap-3"><DemoBadge /><a className="text-sm underline" href="/account/password">Parolă</a><SignOutButton /></div>
         </header>
         {children}
       </div>
@@ -62,6 +67,9 @@ function Metric({ label, value, detail }: { label: string; value: string; detail
 }
 
 export default async function Home() {
+  const context = await requireEnvironmentAccess("DEMO");
+  if (!context) redirect("/login");
+  const adminAccounts = context.roles.includes("administrator") ? await getAccountsForAdministrator() : null;
   let summary;
 
   try {
@@ -109,6 +117,8 @@ export default async function Home() {
             Nu există încă apartamente sau obligații DEMO în baza de date. Rulează seed-ul DEMO pentru datele demonstrative aprobate.
           </section>
         ) : null}
+
+        {adminAccounts ? <AccountsPanel accounts={adminAccounts} /> : null}
 
         <section aria-label="Sumar obligații DEMO" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Metric label="Apartamente DEMO" value={String(summary.apartmentCount)} />
