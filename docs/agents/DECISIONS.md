@@ -15,6 +15,8 @@
 - D-006 · Separare strictă DEMO/REAL
 - D-007 · Autorizare pe server
 - D-008 · Închiderea exactă a raportului de reconciliere
+- D-009 · O singură asociație per instalare
+- D-010 · Fără contabilizarea dublă a plăților către furnizori
 
 ---
 
@@ -65,3 +67,15 @@
 - **Rule:** Raportul de reconciliere trebuie să respecte exact ecuația: sold inițial + încasări − cheltuieli = sold final.
 - **Why:** Raportul financiar trebuie să se reconcilieze fără diferențe ascunse de rotunjire.
 - **Evidence:** Criteriul obligatoriu pentru rapoarte din planul P25 aprobat.
+
+## D-009 · O singură asociație per instalare
+- **Status:** approved
+- **Rule:** O instalare P25 deservește o singură asociație. Nu se implementează multi-tenancy sau selectarea unei asociații între mai multe asociații din aceeași instalare.
+- **Why:** Domeniul de instalare aprobat este o singură asociație.
+- **Evidence:** Confirmarea explicită a utilizatorului în planul oficial BUILD GENERAL P25.
+
+## D-010 · Fără contabilizarea dublă a plăților către furnizori
+- **Status:** approved
+- **Rule:** O plată către furnizor și tranzacția bancară care o reprezintă nu se contabilizează de două ori în totaluri sau rapoarte.
+- **Why:** Evidența cheltuielilor și fluxul bancar trebuie să se reconcilieze fără dublarea aceleiași ieșiri de numerar.
+- **Evidence:** Confirmarea explicită a utilizatorului în planul oficial BUILD GENERAL P25.

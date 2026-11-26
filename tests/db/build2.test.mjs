@@ -3,28 +3,40 @@ import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import pg from "pg";
-import { prisma } from "../../src/lib/prisma.ts";
-import {
-  formatMinorAsRon,
-  getDemoDashboardSummary,
-} from "../../src/lib/demo-dashboard-data.ts";
+import { createVerifiedTestPool } from "./test-database.mjs";
 
-const { Pool } = pg;
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+let pool;
+let prisma;
+let formatMinorAsRon;
+let getDemoDashboardSummary;
 const seedScript = fileURLToPath(new URL("../../prisma/seed-demo.mjs", import.meta.url));
 
-function runSeed() {
-  execFileSync(process.execPath, [seedScript], { stdio: "pipe" });
+function runSeed(connectionString) {
+  execFileSync(process.execPath, [seedScript], {
+    stdio: "pipe",
+    env: {
+      ...process.env,
+      DATABASE_URL: connectionString,
+      P25_TEST_DATABASE_URL: connectionString,
+      P25_TEST_MODE: "1",
+    },
+  });
 }
 
-beforeAll(() => {
-  if (!process.env.DATABASE_URL) {
-    throw new Error("DATABASE_URL este necesar pentru testele Build 2.");
-  }
+beforeAll(async () => {
+  const verified = await createVerifiedTestPool();
+  pool = verified.pool;
+  process.env.DATABASE_URL = verified.connectionString;
+  process.env.P25_TEST_DATABASE_URL = verified.connectionString;
+  process.env.P25_TEST_MODE = "1";
 
-  runSeed();
-  runSeed();
+  ({ prisma } = await import("../../src/lib/prisma.ts"));
+  ({ formatMinorAsRon, getDemoDashboardSummary } = await import(
+    "../../src/lib/demo-dashboard-data.ts"
+  ));
+
+  runSeed(verified.connectionString);
+  runSeed(verified.connectionString);
 });
 
 afterAll(async () => {

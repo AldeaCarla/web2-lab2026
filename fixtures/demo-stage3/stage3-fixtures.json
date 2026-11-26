@@ -1,0 +1,141 @@
+{
+  "fixtureSet": "P25_STAGE3_DEMO",
+  "version": 1,
+  "status": "fictional-fixtures-only",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "Created for P25 Stage 3 development and test scenarios; not copied from an association, bank, supplier, or person.",
+    "containsRealData": false,
+    "containsPersonalData": false,
+    "datesAreIllustrative": true,
+    "amountsAreIllustrativeMinorUnits": true,
+    "bankFormatConfirmed": false
+  },
+  "foundation": {
+    "environment": "DEMO",
+    "records": {
+      "apartments": [
+        { "id": "a3000000-0000-5000-8000-000000000001", "environment": "DEMO", "label": "T3-DEMO-APT-01" },
+        { "id": "a3000000-0000-5000-8000-000000000002", "environment": "DEMO", "label": "T3-DEMO-APT-02" },
+        { "id": "a3000000-0000-5000-8000-000000000003", "environment": "DEMO", "label": "T3-DEMO-APT-03" }
+      ],
+      "members": [
+        { "id": "b3000000-0000-5000-8000-000000000001", "environment": "DEMO", "displayName": "T3-DEMO-MEMBER-01" },
+        { "id": "b3000000-0000-5000-8000-000000000002", "environment": "DEMO", "displayName": "T3-DEMO-MEMBER-02" },
+        { "id": "b3000000-0000-5000-8000-000000000003", "environment": "DEMO", "displayName": "T3-DEMO-MEMBER-03" },
+        { "id": "b3000000-0000-5000-8000-000000000004", "environment": "DEMO", "displayName": "T3-DEMO-MEMBER-04" }
+      ],
+      "assignments": [
+        { "id": "c3000000-0000-5000-8000-000000000001", "environment": "DEMO", "apartmentId": "a3000000-0000-5000-8000-000000000001", "memberId": "b3000000-0000-5000-8000-000000000001", "validFrom": "2026-01-01", "validTo": null },
+        { "id": "c3000000-0000-5000-8000-000000000002", "environment": "DEMO", "apartmentId": "a3000000-0000-5000-8000-000000000002", "memberId": "b3000000-0000-5000-8000-000000000002", "validFrom": "2026-01-01", "validTo": null },
+        { "id": "c3000000-0000-5000-8000-000000000003", "environment": "DEMO", "apartmentId": "a3000000-0000-5000-8000-000000000003", "memberId": "b3000000-0000-5000-8000-000000000003", "validFrom": "2026-01-01", "validTo": "2026-02-01" },
+        { "id": "c3000000-0000-5000-8000-000000000004", "environment": "DEMO", "apartmentId": "a3000000-0000-5000-8000-000000000003", "memberId": "b3000000-0000-5000-8000-000000000004", "validFrom": "2026-02-02", "validTo": null }
+      ],
+      "obligations": [
+        { "id": "d3000000-0000-5000-8000-000000000001", "environment": "DEMO", "apartmentId": "a3000000-0000-5000-8000-000000000001", "periodStart": "2026-01-01", "periodEnd": "2026-01-31", "amountMinor": "10000" },
+        { "id": "d3000000-0000-5000-8000-000000000002", "environment": "DEMO", "apartmentId": "a3000000-0000-5000-8000-000000000001", "periodStart": "2026-02-01", "periodEnd": "2026-02-28", "amountMinor": "10000" },
+        { "id": "d3000000-0000-5000-8000-000000000003", "environment": "DEMO", "apartmentId": "a3000000-0000-5000-8000-000000000001", "periodStart": "2026-03-01", "periodEnd": "2026-03-31", "amountMinor": "10000" },
+        { "id": "d3000000-0000-5000-8000-000000000004", "environment": "DEMO", "apartmentId": "a3000000-0000-5000-8000-000000000002", "periodStart": "2026-01-01", "periodEnd": "2026-01-31", "amountMinor": "10000" },
+        { "id": "d3000000-0000-5000-8000-000000000005", "environment": "DEMO", "apartmentId": "a3000000-0000-5000-8000-000000000002", "periodStart": "2026-02-01", "periodEnd": "2026-02-28", "amountMinor": "10000" },
+        { "id": "d3000000-0000-5000-8000-000000000006", "environment": "DEMO", "apartmentId": "a3000000-0000-5000-8000-000000000002", "periodStart": "2026-03-01", "periodEnd": "2026-03-31", "amountMinor": "10000" },
+        { "id": "d3000000-0000-5000-8000-000000000007", "environment": "DEMO", "apartmentId": "a3000000-0000-5000-8000-000000000003", "periodStart": "2026-01-01", "periodEnd": "2026-01-31", "amountMinor": "10000" },
+        { "id": "d3000000-0000-5000-8000-000000000008", "environment": "DEMO", "apartmentId": "a3000000-0000-5000-8000-000000000003", "periodStart": "2026-02-01", "periodEnd": "2026-02-28", "amountMinor": "10000" },
+        { "id": "d3000000-0000-5000-8000-000000000009", "environment": "DEMO", "apartmentId": "a3000000-0000-5000-8000-000000000003", "periodStart": "2026-03-01", "periodEnd": "2026-03-31", "amountMinor": "10000" }
+      ],
+      "bankAccounts": [
+        { "id": "e3000000-0000-5000-8000-000000000001", "environment": "DEMO", "label": "T3-DEMO-ACCOUNT-FICTIONAL" }
+      ],
+      "statements": [
+        { "id": "f3000000-0000-5000-8000-000000000001", "environment": "DEMO", "bankAccountId": "e3000000-0000-5000-8000-000000000001", "periodStart": "2026-01-01", "periodEnd": "2026-01-31", "openingBalanceMinor": null, "closingBalanceMinor": null }
+      ],
+      "transactions": [
+        { "id": "a4000000-0000-5000-8000-000000000001", "environment": "DEMO", "statementId": "f3000000-0000-5000-8000-000000000001", "bookedAt": "2026-01-05T09:00:00Z", "amountMinor": "10000" },
+        { "id": "a4000000-0000-5000-8000-000000000002", "environment": "DEMO", "statementId": "f3000000-0000-5000-8000-000000000001", "bookedAt": "2026-01-10T09:00:00Z", "amountMinor": "25000" },
+        { "id": "a4000000-0000-5000-8000-000000000003", "environment": "DEMO", "statementId": "f3000000-0000-5000-8000-000000000001", "bookedAt": "2026-01-12T09:00:00Z", "amountMinor": "4500" },
+        { "id": "a4000000-0000-5000-8000-000000000004", "environment": "DEMO", "statementId": "f3000000-0000-5000-8000-000000000001", "bookedAt": "2026-01-15T09:00:00Z", "amountMinor": "12000" },
+        { "id": "a4000000-0000-5000-8000-000000000005", "environment": "DEMO", "statementId": "f3000000-0000-5000-8000-000000000001", "bookedAt": "2026-01-18T09:00:00Z", "amountMinor": "18000" },
+        { "id": "a4000000-0000-5000-8000-000000000006", "environment": "DEMO", "statementId": "f3000000-0000-5000-8000-000000000001", "bookedAt": "2026-01-22T09:00:00Z", "amountMinor": "5000" },
+        { "id": "a4000000-0000-5000-8000-000000000007", "environment": "DEMO", "statementId": "f3000000-0000-5000-8000-000000000001", "bookedAt": "2026-01-25T09:00:00Z", "amountMinor": "18000" }
+      ]
+    }
+  },
+  "scenarios": [
+    {
+      "id": "membership-history",
+      "environment": "DEMO",
+      "status": "hypothetical",
+      "purpose": "Exersează istoricul de atribuire pentru apartamentul 03 și separă perioada obligației de interpretarea responsabilității.",
+      "recordIds": ["a3000000-0000-5000-8000-000000000003", "b3000000-0000-5000-8000-000000000003", "b3000000-0000-5000-8000-000000000004", "c3000000-0000-5000-8000-000000000003", "c3000000-0000-5000-8000-000000000004"],
+      "blockedBy": ["Q-013", "Q-017"],
+      "note": "Datele sunt fixture-uri. Nu afirmă care persoană este responsabilă pentru obligația din februarie și nu testează proratarea sau semantica capetelor de interval."
+    },
+    {
+      "id": "monthly-obligations",
+      "environment": "DEMO",
+      "status": "illustrative-fixture",
+      "purpose": "Asigură câte o înregistrare fictivă pentru fiecare dintre trei perioade lunare și trei apartamente.",
+      "recordIds": ["d3000000-0000-5000-8000-000000000001", "d3000000-0000-5000-8000-000000000002", "d3000000-0000-5000-8000-000000000003", "d3000000-0000-5000-8000-000000000004", "d3000000-0000-5000-8000-000000000005", "d3000000-0000-5000-8000-000000000006", "d3000000-0000-5000-8000-000000000007", "d3000000-0000-5000-8000-000000000008", "d3000000-0000-5000-8000-000000000009"],
+      "note": "Valorile amountMinor sunt bani fictivi de test, nu cotizații aprobate, facturi, scadențe sau obligații statutare."
+    },
+    {
+      "id": "partial-and-multi-obligation-payment",
+      "environment": "DEMO",
+      "status": "hypothetical",
+      "purpose": "Furnizează un caz sintetic de încasare parțială și alocare explicită pe obligații din mai multe luni.",
+      "transactionId": "a4000000-0000-5000-8000-000000000002",
+      "exampleManualAllocations": [
+        { "obligationId": "d3000000-0000-5000-8000-000000000001", "amountMinor": "10000" },
+        { "obligationId": "d3000000-0000-5000-8000-000000000002", "amountMinor": "10000" },
+        { "obligationId": "d3000000-0000-5000-8000-000000000003", "amountMinor": "5000" }
+      ],
+      "blockedBy": ["Q-004", "Q-008"],
+      "note": "Este doar un input manual ipotetic pentru verificarea trasabilității și a conservării sumei. Nu definește ordinea sau alocarea automată; direcția tranzacției este neconfirmată."
+    },
+    {
+      "id": "unresolved-bank-reference",
+      "environment": "DEMO",
+      "status": "approved-review-case",
+      "purpose": "Acoperă o tranzacție fără referință/plătitor identificabil, care trebuie să ajungă la revizuire manuală conform D-004.",
+      "transactionId": "a4000000-0000-5000-8000-000000000003",
+      "reference": null,
+      "expectedHandling": "manual-review; no member or obligation assigned automatically",
+      "blockedBy": ["Q-004", "Q-012"],
+      "note": "Cazul testează păstrarea tranzacției și lipsa unei asocieri inventate; nu decide deduplicarea formatului bancar."
+    },
+    {
+      "id": "supplier-invoice-payments",
+      "environment": "DEMO",
+      "status": "hypothetical",
+      "purpose": "Ilustrează o factură achitată în două tranșe, o factură achitată integral și legarea plăților de tranzacții bancare fictive.",
+      "supplier": { "id": "T3-DEMO-SUPPLIER-01", "displayName": "T3-DEMO-SUPPLIER-01" },
+      "invoices": [
+        { "id": "T3-DEMO-INVOICE-01", "amountMinor": "30000", "payments": [{ "id": "T3-DEMO-PAYMENT-01", "amountMinor": "12000", "transactionId": "a4000000-0000-5000-8000-000000000004" }, { "id": "T3-DEMO-PAYMENT-02", "amountMinor": "18000", "transactionId": "a4000000-0000-5000-8000-000000000005" }] },
+        { "id": "T3-DEMO-INVOICE-02", "amountMinor": "5000", "payments": [{ "id": "T3-DEMO-PAYMENT-03", "amountMinor": "5000", "transactionId": "a4000000-0000-5000-8000-000000000006" }] }
+      ],
+      "blockedBy": ["Q-004", "Q-015"],
+      "cashMovementCountRule": "Each linked bank transaction is counted once in cash-flow totals (D-010).",
+      "note": "Sumele și furnizorul sunt inventate. Legătura de ieșire este o ipoteză de scenariu, nu o interpretare a semnului din extras sau o regulă contabilă aprobată."
+    },
+    {
+      "id": "expense-correction-and-payment-reversal",
+      "environment": "DEMO",
+      "status": "hypothetical",
+      "purpose": "Ilustrează documentarea unei ajustări de factură și reversarea unei plăți, păstrând referințele către original și tranzacția de retur.",
+      "invoiceAdjustment": { "invoiceId": "T3-DEMO-INVOICE-01", "deltaMinor": "-2000", "documentId": "T3-DEMO-CREDIT-DOC-01" },
+      "paymentReversal": { "paymentId": "T3-DEMO-PAYMENT-02", "amountMinor": "18000", "returnTransactionId": "a4000000-0000-5000-8000-000000000007" },
+      "blockedBy": ["Q-004", "Q-014", "Q-015"],
+      "note": "Nu decide dacă ajustarea este notă de credit, document rectificativ sau alt tratament; valorile și modul de reversare sunt strict ipotetice."
+    },
+    {
+      "id": "penalty-calculation-blocked",
+      "environment": "DEMO",
+      "status": "blocked",
+      "purpose": "Verifică faptul că fixture-urile nu calculează sau sugerează penalități fără reguli confirmate.",
+      "obligationId": "d3000000-0000-5000-8000-000000000001",
+      "calculationParameters": null,
+      "expectedHandling": "no penalty amount generated",
+      "blockedBy": ["Q-005", "Q-006", "Q-007", "Q-014"],
+      "note": "Nu există procent, perioadă de grație, bază de calcul sau plafon în acest fixture."
+    }
+  ]
+}

@@ -4,8 +4,13 @@ import pg from "pg";
 
 const { Pool } = pg;
 const connectionString = process.env.DATABASE_URL;
+const isTestSeed = process.env.P25_TEST_MODE === "1";
 
-if (!connectionString) {
+if (isTestSeed && !process.env.P25_TEST_DATABASE_URL) {
+  throw new Error("P25_TEST_DATABASE_URL este obligatoriu pentru seed-ul de test.");
+}
+
+if (!isTestSeed && !connectionString) {
   throw new Error("DATABASE_URL este necesar pentru seed-ul DEMO.");
 }
 
@@ -24,10 +29,15 @@ const periods = [
 ];
 const demoObligationAmountMinor = 10_000n;
 
-const pool = new Pool({ connectionString });
+const pool = isTestSeed
+  ? (await import("../tests/db/test-database.mjs")).createVerifiedTestPool().then(
+      ({ pool: verifiedPool }) => verifiedPool,
+    )
+  : new Pool({ connectionString });
+const activePool = await pool;
 
 try {
-  const client = await pool.connect();
+  const client = await activePool.connect();
 
   try {
     await client.query("BEGIN");
@@ -65,5 +75,5 @@ try {
 
   process.stdout.write("Seed DEMO Build 2 completat: 20 apartamente și 60 obligații.\n");
 } finally {
-  await pool.end();
+  await activePool.end();
 }

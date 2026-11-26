@@ -40,10 +40,10 @@ Ask: **does this change something already approved?**
 <!-- graffino-agentic:end -->
 
 ## 1. What this repo is
-The repository contains the approved P25 plan for a web application that reconciles an association's bank statements, obligations, payments, penalties, and reports, with a member portal. The application code and runtime are not implemented yet; see Q-001 for runtime details.
+P25 is a web application for one association per installation; it is not multi-tenant. The repository contains the initial PostgreSQL/Prisma foundation, an isolated DEMO dashboard and seed, and fictional statement examples. The approved plan also includes bank reconciliation, obligations and payments, penalties, a complete expense module, reports, and a member portal; those later flows are not implemented yet. Keep financial and accounting unknowns open until the administrator or accountant confirms them.
 
 ## 2. Stack and commands
-The planned stack is recorded in D-001. No project commands or installed versions are verified yet; see Q-002.
+The approved stack is recorded in D-001. Local versions and commands are recorded in README.md; unresolved operational details remain in Q-002.
 
 ## 3. Layout
 - `docs/agents/` — Graffino agent guidance and knowledge ledger.
@@ -52,6 +52,8 @@ The planned stack is recorded in D-001. No project commands or installed version
 ## 4. Rules for this repo
 - Follow the approved constraints in `docs/agents/DECISIONS.md`.
 - Keep DEMO and REAL data strictly separated as specified in D-006.
+- Keep the database tests on the isolated `p25_test` PostgreSQL service and use its fail-closed preflight.
+- Count a supplier payment and its linked bank transaction only once in financial reports, as specified in D-010.
 
 ## 5. Release
 No release process is documented. See Q-003.
@@ -61,3 +63,4 @@ No release process is documented. See Q-003.
 - Keep the agent knowledge ledger lint clean.
 - Record new practices as candidate patterns and unknowns as Q- entries.
 - Keep DEMO and REAL data separated and preserve exact monetary and reconciliation calculations.
+- Keep test credentials and test data isolated from DEMO and REAL.

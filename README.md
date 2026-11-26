@@ -1,10 +1,10 @@
 # P25 – Reconciliere bancară
 
-Aplicație web pentru pregătirea și reconcilierea extraselor bancare ale unei asociații, administrarea obligațiilor și plăților, rapoarte și accesul membrilor. Repository-ul conține fundația bazei de date, seed-ul pentru date DEMO, fișiere demonstrative fictive și dashboard-ul administrator DS-001 conectat la agregatele DEMO. Importul și celelalte fluxuri P25 nu sunt implementate. Indicatorul **DEMO** este vizibil, iar toate datele folosite în acest mediu sunt fictive.
+Aplicație web pentru o singură asociație per instalare, fără multi-tenancy. Repository-ul conține fundația PostgreSQL/Prisma, seed-ul și dashboard-ul DEMO și fișiere fictive de extras. Importul bancar, reconcilierea, cheltuielile, plățile către furnizori, rapoartele și portalul de membri sunt scope-ul aprobat, dar nu sunt încă implementate. Datele DEMO sunt marcate și strict separate de REAL.
 
 ## Scope
 
-Planul P25 acoperă importul controlat de extrase, revizuirea potrivirilor cu membrii și obligațiile, alocări, penalități configurabile, rapoarte și portal de membri. Mediile DEMO și REAL trebuie să rămână strict separate. Cerințele reale încă necunoscute sunt urmărite în [OPEN-QUESTIONS.md](docs/agents/OPEN-QUESTIONS.md).
+Planul P25 acoperă importul controlat de extrase, reconcilierea, obligațiile, plățile și alocările, penalitățile configurabile, rapoartele și portalul membrilor. Modulul complet de cheltuieli include furnizori, facturi, categorii, documente justificative, plăți integrale și parțiale, solduri neachitate, corecții și rapoarte. Plata către furnizor și tranzacția bancară aferentă nu se contabilizează de două ori. Mediile DEMO și REAL rămân strict separate. Necunoscutele financiare și contabile rămân deschise până la confirmarea administratorului sau contabilului; vezi [OPEN-QUESTIONS.md](docs/agents/OPEN-QUESTIONS.md).
 
 **În afara stării actuale:** importul bancar, reconcilierea, calculele de penalități, rapoartele și portalul nu sunt încă funcționale. Autentificarea, autorizarea și datele de business nu sunt încă implementate. Nu există încă reguli sau extrase reale confirmate.
 
@@ -29,7 +29,8 @@ Copiează `.env.example` în `.env`. Nu publica `.env` și nu introduce secrete 
 | `POSTGRES_USER` | Utilizatorul PostgreSQL din Compose | `p25_demo` |
 | `POSTGRES_DB` | Baza PostgreSQL locală | `p25_demo` |
 | `POSTGRES_PASSWORD` | Parola locală PostgreSQL; completează o valoare proprie | necompletată în șablon |
-| `DATABASE_URL` | Conexiunea Prisma la baza locală | `postgresql://p25_demo:<parolă-codificată>@localhost:5432/p25_demo?schema=public` |
+| `DATABASE_URL` | Conexiunea aplicației la baza locală DEMO | `postgresql://p25_demo:<parolă-codificată>@localhost:5432/p25_demo?schema=public` |
+| `P25_TEST_DATABASE_URL` | Endpoint-ul instanței PostgreSQL separate pentru teste | `postgresql://p25_test@127.0.0.1:5433/p25_test?schema=public` |
 
 Parola din `DATABASE_URL` trebuie să corespundă cu `POSTGRES_PASSWORD`; caracterele speciale se codifică pentru URL.
 
@@ -67,6 +68,14 @@ nvm use
    docker compose up -d --wait
    ```
 
+   Pentru testele DB, pornește separat instanța izolată:
+
+   ```bash
+   docker compose --profile test up -d --wait postgres-test
+   ```
+
+   Serviciul de test are volum, cluster și rol proprii. Rolul `p25_test` nu este superuser și nu poate conecta la alte baze din clusterul de test. URL-ul de test nu conține parolă; runner-ul îl completează în memorie folosind parola locală din `DATABASE_URL`, apoi validează baza, rolul și privilegiile înainte de operații.
+
 5. Validează configurația Prisma și generează clientul:
 
    ```bash
@@ -74,13 +83,19 @@ nvm use
    npm run db:generate
    ```
 
-6. Aplică migrarea bazei de date:
+6. Aplică migrarea bazei DEMO:
 
    ```bash
    npm run db:migrate:deploy
    ```
 
-7. Pornește aplicația:
+7. Aplică migrarea existentă pe baza izolată de teste:
+
+   ```bash
+   npm run db:migrate:test
+   ```
+
+8. Pornește aplicația:
 
    ```bash
    npm run dev
@@ -94,15 +109,25 @@ Pentru a opri baza de date fără să ștergi datele locale:
 docker compose down
 ```
 
-## Verificări
+Oprește separat serviciul de test fără să ștergi volumul:
 
 ```bash
-npm run lint
+docker compose --profile test stop postgres-test
+```
+
+## Verificări
+
+Rulează typecheck, lint și build-ul Webpack secvențial, ca să nu concureze asupra fișierelor generate din `.next`:
+
+```bash
 npm run typecheck
+npm run lint
 npm run build
 npm test
 ```
 
-Testele PostgreSQL de integrare se rulează cu `npm run test:db` și necesită baza configurată prin `DATABASE_URL`. Migrarea inițială definește identități și roluri cu granturi scoped la mediu, apartamente, membri și atribuiri istorice, conturi/extrase/tranzacții și obligații. Cheile externe compuse resping relațiile DEMO/REAL încrucișate. Unicitatea obligațiilor pentru aceeași perioadă nu este impusă până la clarificarea Q-013. Importul, deduplicarea finală, potrivirile, penalitățile și alocarea automată nu sunt implementate.
+Testele PostgreSQL rulează cu `npm run test:db` numai după `npm run db:migrate:test`. Runner-ul și fiecare suită refuză endpoint-uri diferite de `p25_test` și verifică rolul neprivilegiat înainte de scrieri. Nu utilizați `DATABASE_URL` pentru teste. Migrarea inițială definește identități și roluri scoped la mediu, apartamente, membri, atribuiri istorice, conturi, extrase, tranzacții și obligații. Cheile externe compuse resping relațiile DEMO/REAL încrucișate; unicitatea obligațiilor pentru aceeași perioadă rămâne deschisă în Q-013. Modulele de import, reconciliere, cheltuieli și furnizori, penalități, alocări și rapoarte sunt scope aprobat pentru etapele următoare, nu funcționalități existente.
+
+Versiunile locale verificate la baseline: Node.js `24.22.3`, npm `11.19.1`, Prisma `7.10.0`, Next.js `16.4.6`, TypeScript `5.9.3`. Build-ul de producție folosește Webpack prin `npm run build`; TypeScript nu este dezactivat.
 
 Pentru jurnalul activităților cu AI, șabloanele de interviu și inventarul extraselor, vezi [AI_LOG.md](AI_LOG.md), [INTERVIEW.md](INTERVIEW.md) și [STATEMENTS.md](STATEMENTS.md). Designul DS-001 pentru dashboard-ul administratorului este aprobat; celelalte tokens și ecrane din `docs/design/` rămân propuneri.

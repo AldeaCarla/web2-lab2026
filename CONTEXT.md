@@ -13,6 +13,11 @@
 - **Obligație:** sumă datorată de un membru pentru o perioadă.
 - **Alocare:** legătura dintre o plată și una sau mai multe obligații.
 - **Potrivire:** propunerea de asociere a unei tranzacții bancare cu un membru sau o obligație.
+- **Asociație per instalare:** fiecare instalare P25 deservește o singură asociație; nu există multi-tenancy.
+- **Furnizor:** parte care emite o factură pentru bunuri sau servicii ale asociației.
+- **Factură:** document al unui furnizor urmărit în modulul de cheltuieli; tratamentul contabil rămâne de confirmat.
+- **Document justificativ:** document asociat unei cheltuieli pentru susținerea și auditarea înregistrării.
+- **Plată către furnizor:** plată integrală sau parțială asociată unei facturi; soldul neachitat și corecțiile sunt urmărite fără dublarea tranzacției bancare.
 
 ## Termeni de lucru — neconfirmați cu clientul
 

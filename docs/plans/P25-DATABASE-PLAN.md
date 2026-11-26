@@ -2,6 +2,10 @@
 
 **Stare:** propunere pentru prima bucată de implementare; nu este aprobată pentru execuție. Nu modifică schema Prisma. Câmpurile și constrângerile de mai jos sunt propuneri de modelare, supuse revizuirii înainte de implementare.
 
+**Limită de autoritate:** acest plan de modelare este mai vechi și mai îngust decât planul oficial BUILD GENERAL P25. Nu poate restrânge scope-ul aprobat sau schimba deciziile D-006/D-009/D-010. BUILD GENERAL cere o singură asociație per instalare și modulul complet de cheltuieli: furnizori, facturi, categorii, documente justificative, plăți integrale/parțiale, solduri neachitate, corecții și rapoarte. Nicio mișcare reprezentată de o plată furnizor și tranzacția sa bancară nu se numără de două ori. Tratamentul contabil rămâne Q-015; acest text nu aprobă reguli contabile.
+
+**Modelul curent de referință pentru revizuire:** [P25-DATA-MODEL-PROPOSAL.md](P25-DATA-MODEL-PROPOSAL.md), creat în Etapa 2. Tabelele și câmpurile de mai jos rămân propuneri istorice, subordonate acestei analize și răspunsurilor Q-004–Q-018.
+
 ## Scop și limite
 
 Definirea modelului relațional de bază și a migrării inițiale pentru asociație, apartamente, membri și domeniile financiare necesare P25. Nu include implementarea importului, reconcilierea, penalitățile, portalul, autentificarea completă sau date seed. Nu inventează reguli statutare, formate bancare ori date reale. Acestea rămân în întrebările deschise existente.
@@ -96,6 +100,12 @@ Cheile compuse împiedică referințele între medii chiar dacă ID-urile sunt c
 
 Alternative de evaluat, fără schimbarea deciziei D-006: baze separate per mediu (izolare mai puternică, cost operațional și raportare între medii mai complexe) sau scheme separate (complexitate de migrare/configurare). Row-level security poate fi un control suplimentar, nu înlocuiește contextul autorizat server-side.
 
+O instalare are o singură asociație (D-009); nu se adaugă tenant ID sau rutare multi-asociație. Baza `p25_test` rulează într-un cluster Docker separat, cu volum separat și rol fără superuser/createdb/createrole. Testele verifică endpoint-ul, baza, rolul și drepturile de conectare înaintea oricărei scrieri; această infrastructură nu schimbă separarea DEMO/REAL a bazei aplicației.
+
+## Scope-ul modulului de cheltuieli aprobat
+
+Modelul de business trebuie să acopere furnizori, facturi, categorii, documente justificative, plăți integrale și parțiale, solduri neachitate, corecții și rapoarte. Acestea sunt cerințe de scope; schema, câmpurile, momentul recunoașterii, legătura contabilă și efectul corecțiilor nu se deduc în acest plan. O plată către furnizor legată de o tranzacție bancară se raportează o singură dată conform D-010. Confirmarea detaliilor financiare și contabile rămâne Q-015.
+
 ## Integritate și deduplicare
 
 - `Statement` funcționează în propunere și ca înregistrare a importului: cont, mediu, checksum fișier, format/parser version, interval, stare de previzualizare/confirmare și momentul confirmării. Necesitatea unei entități separate `ImportBatch` depinde de formatele reale și de posibilitatea ca un fișier să conțină mai multe extrase (Q-004).
@@ -181,3 +191,7 @@ Alternative de evaluat, fără schimbarea deciziei D-006: baze separate per medi
 - Confirmarea interviului, formatelor bancare și politicii de date înaintea fingerprintului.
 - Rezolvarea întrebărilor care determină obligațiile, alocările și penalitățile.
 - Confirmarea opțiunii tehnice de izolare la nivelul bazei după verificarea Prisma.
+
+## Audit de compatibilitate Etapa 1
+
+Contractele de produs și financiare din [`docs/contracts/P25-FINANCIAL-CONTRACTS.md`](../contracts/P25-FINANCIAL-CONTRACTS.md) au fost acceptate ca bază de proiectare, fără închiderea regulilor financiare. Modelul complet și lacunele față de schema existentă sunt analizate acum în `P25-DATA-MODEL-PROPOSAL.md`; acest document vechi rămâne subordonat ambelor și nu se execută. Q-004–Q-018 continuă să blocheze câmpurile, relațiile, cheile, istoricul și formulele care depind de ele.

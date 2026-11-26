@@ -1,9 +1,7 @@
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
-import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-
-const { Pool } = pg;
+import { createVerifiedTestPool } from "./test-database.mjs";
 const ids = {
   demoApartment: randomUUID(),
   realApartment: randomUUID(),
@@ -20,11 +18,7 @@ let pool;
 let fixturesReady = false;
 
 beforeAll(async () => {
-  if (!process.env.DATABASE_URL) {
-    throw new Error("DATABASE_URL este necesar pentru testele de integrare PostgreSQL.");
-  }
-
-  pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  ({ pool } = await createVerifiedTestPool());
   await pool.query(
     `INSERT INTO "Apartment" (id, environment, label) VALUES
       ($1, 'DEMO', 'TEST-DEMO'), ($2, 'REAL', 'TEST-REAL')`,
