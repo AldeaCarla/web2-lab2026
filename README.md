@@ -129,6 +129,6 @@ Interfața Etapei 9.1 folosește Inter local și aceeași navigare pentru ecrane
 
 Etapa 9.2 este finalizată tehnic. Profilurile bancare sintetice CSV/XLSX sunt disponibile exclusiv în instanța izolată conectată la `p25_test`. Pentru validarea manuală, migrarea verificată în `p25_demo_stage5` și limitele de compatibilitate, vezi [ghidul Etapei 9.2](docs/demo/STAGE92-BANKING.md) și [inventarul surselor](STATEMENTS.md).
 
-Pentru Etapa 9.3, consultă [ghidul de reconciliere, alocări și configurare a cheilor IBAN](docs/demo/STAGE93-ALLOCATIONS.md).
+Etapa 9.3 este închisă. Urmează Etapa 9.4, care nu a fost începută. Pentru validare, migrări și limitele de operare, consultă [ghidul de reconciliere, alocări și configurare a cheilor IBAN](docs/demo/STAGE93-ALLOCATIONS.md).
 
 Pentru jurnalul activităților cu AI, șabloanele de interviu și inventarul extraselor, vezi [AI_LOG.md](AI_LOG.md), [INTERVIEW.md](INTERVIEW.md) și [STATEMENTS.md](STATEMENTS.md). Designul DS-001 pentru dashboard-ul administratorului este aprobat; celelalte tokens și ecrane din `docs/design/` rămân propuneri.
