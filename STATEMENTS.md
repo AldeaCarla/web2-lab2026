@@ -26,7 +26,7 @@ Valorile reale și regulile de interpretare trebuie confirmate cu administratoru
 
 ## Etapa 9.2 — inventar sintetic
 
-Solicitările de extrase autentice au fost refuzate. Proiectul folosește scenarii sintetice cu proveniență documentată. Validarea este tehnică, în baza izolată `p25_test`. Compatibilitatea cu exporturi autentice și validarea de către o asociație sau un administrator real rămân neconfirmate.
+Solicitările de extrase autentice au fost refuzate. Proiectul folosește scenarii sintetice cu proveniență documentată. Validarea tehnică și manuală a profilurilor sintetice CSV/XLSX a fost finalizată în baza izolată `p25_test`. Compatibilitatea cu exporturi autentice rămâne neconfirmată. Nicio asociație reală nu a validat fluxul.
 
 | Set | Proveniență și limită |
 |---|---|

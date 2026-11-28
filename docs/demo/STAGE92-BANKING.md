@@ -1,8 +1,32 @@
 # Etapa 9.2 — Import bancar sintetic și deduplicare
 
+## Închidere tehnică
+
+Validarea manuală în `p25_test` a confirmat importul `2026-01.csv`, blocarea reimportului identic și importul suprapunerii după rezolvarea a două duplicate incerte. Pentru `2026-01.xlsx` au fost confirmate importul, blocarea reimportului și soldul final confirmat de 1.350,00 RON pe ecran și în PDF.
+
+Backupul privat al bazei `p25_demo_stage5` a fost verificat prin restaurare într-o instanță PostgreSQL separată, cu volum propriu. Cele 21 de tabele ale originalului și ale copiei restaurate au coincis înainte de migrare. După aplicarea migrării `20261128180000_stage92_bank_import` pe copie, coloanele preexistente din cele 20 de tabele de date și intrările anterioare din istoricul Prisma au rămas identice. Probele au confirmat unicitatea după tip, obiect și lună pentru cele trei tipuri de documente Bloc A, precum și după SHA-256. Probele de unicitate au fost anulate prin rollback. Aplicația și dashboardul autentificat au funcționat pe copie.
+
+După aprobarea separată, aceeași migrare a fost aplicată cu succes în `p25_demo_stage5`. Comparația înainte și după a confirmat păstrarea datelor preexistente, inclusiv a identificatorilor, relațiilor, celor 12 documente și a conținutului binar stocat pentru 6 dintre ele. Prisma a confirmat absența migrărilor restante. Baza principală nu conține conturile sau tranzacțiile sintetice din `p25_test`. Backupul privat și copia izolată sunt păstrate.
+
+| Indicator Bloc A | Valoare verificată |
+|---|---:|
+| Apartamente | 19 |
+| Obligații | 57 |
+| Tranzacții | 75 |
+| Asocieri bancare | 57 |
+| Documente importate | 12 |
+| Încasări | 28.113,90 lei |
+| Cheltuieli | 28.143,90 lei |
+| Sold final | 4.970,00 lei |
+| Principal rămas | 0,00 lei |
+
+Pe instanța principală, probele tehnice au confirmat dashboardul, respingerea duplicatelor Excel și PDF și generarea PDF-urilor pentru cele trei rapoarte. Utilizatorul a confirmat manual autentificarea ca administrator DEMO, valorile dashboardului, formularul de import și totalurile listei de întreținere descărcate ca PDF. Etapa 9.2 este finalizată tehnic, cu aprobarea utilizatorului.
+
+Profilurile CSV și XLSX sunt sintetice. Compatibilitatea cu exporturi bancare autentice rămâne neconfirmată, iar fluxul nu a fost validat de o asociație reală. Vezi [inventarul extraselor](../../STATEMENTS.md) și [Q-004](../agents/OPEN-QUESTIONS.md#q-004--banca-și-formatele-reale).
+
 ## Activare
 
-Aplică migrarea prin `npm run db:migrate:test`, cu preflight-ul bazei și rolului neprivilegiat `p25_test`. Formatele noi se afișează și se pot confirma numai când instanța are `P25_ENABLE_BANK_IMPORTS=1` și conexiunea este la `p25_test` pe portul 5433. Ruta cere administrator sau casier în domeniul logic DEMO. Testele configurează două conturi sintetice distincte cu codurile `P25-DEMO-CSV` și `P25-DEMO-XLSX`. Bloc A își păstrează contul și regulile existente. Nu rula o instanță cu clientul Prisma 9.2 împotriva bazei principale înainte de migrarea aprobată separat.
+Aplică migrarea prin `npm run db:migrate:test`, cu preflight-ul bazei și rolului neprivilegiat `p25_test`. Formatele noi se afișează și se pot confirma numai când instanța are `P25_ENABLE_BANK_IMPORTS=1` și conexiunea este la `p25_test` pe portul 5433. Ruta cere administrator sau casier în domeniul logic DEMO. Testele configurează două conturi sintetice distincte cu codurile `P25-DEMO-CSV` și `P25-DEMO-XLSX`. Bloc A își păstrează contul și regulile existente. Migrarea bazei DEMO principale a fost aprobată și aplicată separat. Activarea profilurilor sintetice rămâne limitată la instanța de test.
 
 Schema are un document-sursă, datele lui bancare, segmentele de acoperire contabilizate și legăturile unu-la-unu dintre pozițiile sursă și tranzacțiile canonice. Un document complet duplicat ca mișcări, cu alt SHA-256, se poate înregistra fără segmente sau tranzacții noi dacă dovezile sunt suficiente. Constrângerile SQL verifică mediul și contul, păstrează unicitatea documentului și a identificatorului stabil și permit mai multe tranzacții cu aceeași amprentă. Indexul unic parțial menține regula legacy tip–obiect–lună. Constrângerile SQL suplimentare trebuie păstrate prin migrări versionate. Datele vechi rămân la aceiași identificatori și metadatele noi sunt opționale pentru ele.
 
