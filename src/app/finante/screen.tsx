@@ -1,3 +1,4 @@
+import { AppShell } from "../ui/shell";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAuthorizedContext, type AppEnvironment } from "../../lib/authz";
@@ -29,17 +30,15 @@ export async function FinanceScreen({ environment }: { environment: AppEnvironme
     ["Principal rămas de plată", formatMinorAsRon(totals.remaining)],
   ];
 
-  return (
-    <main className="mx-auto grid max-w-6xl gap-6 px-5 py-8">
-      <div className="flex flex-wrap gap-4 text-sm font-semibold text-blue-800 underline">
-        <Link href="/">Înapoi la dashboard</Link>
+  return AppShell({ current: environment === "DEMO" ? "/finante" : "/real/finante", mode: environment, children: <main className="p25-page">
+      <div className="flex flex-wrap gap-4 text-sm font-semibold text-forest underline">
         <Link href={environment === "DEMO" ? "/reconciliere" : "/real/reconciliere"}>Reconciliere</Link>
       </div>
       <div>
         <p className="text-sm font-semibold text-amber-900">{environment === "DEMO" ? "DEMO · DATE FICTIVE" : "REAL"}</p>
-        <h1 className="mt-2 text-3xl font-semibold">Obligații și cheltuieli</h1>
+        <h1>Obligații și cheltuieli</h1>
       </div>
-      <dl className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 text-sm sm:grid-cols-3 lg:grid-cols-5">
+      <dl className="grid gap-4 p25-card text-sm sm:grid-cols-3 lg:grid-cols-5">
         {metrics.map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="font-semibold">{value}</dd></div>)}
       </dl>
 
@@ -57,25 +56,25 @@ export async function FinanceScreen({ environment }: { environment: AppEnvironme
               <input key={data.dailyBasisPoints} className={field} name="rate" inputMode="decimal" maxLength={6}
                 defaultValue={data.dailyBasisPoints === null ? "" : rateFormat.format(data.dailyBasisPoints / 100)} />
             </label>
-            <p className="text-sm text-slate-600">Lasă câmpul gol pentru a dezactiva estimarea.</p>
+            <p className="text-sm text-muted">Lasă câmpul gol pentru a dezactiva estimarea.</p>
           </ActionForm>
         )}
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-sage bg-surface shadow-sm" tabIndex={0} role="region" aria-label="Tabel">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-100"><tr>
+            <thead className="bg-sage/55"><tr>
               {["Apartament", "Perioadă", "Datorat", "Achitat", "Rămas", "Stare", "Scadență", "Penalitate estimată"].map((label) => (
                 <th scope="col" className="p-3" key={label}>{label}</th>
               ))}
             </tr></thead>
             <tbody>
               {data.balances.map((item) => (
-                <tr key={item.id} className="border-t border-slate-200 align-top">
+                <tr key={item.id} className="border-t border-sage align-top">
                   <td className="p-3">{item.apartment.label}</td>
                   <td className="p-3">{formatDemoPeriod(item.periodStart)}</td>
                   <td className="whitespace-nowrap p-3">{formatMinorAsRon(item.amountMinor)}</td>
                   <td className="whitespace-nowrap p-3">{formatMinorAsRon(item.paid)}</td>
                   <td className="whitespace-nowrap p-3">{formatMinorAsRon(item.remaining)}</td>
-                  <td className="p-3">{item.status}</td>
+                  <td className="p-3"><span className={`p25-status ${item.status === "Achitată" ? "p25-status-good" : item.status === "Achitată parțial" ? "p25-status-partial" : "p25-status-open"}`}>{item.status}</span></td>
                   <td className="p-3">{canEditPenalty ? (
                     <ActionForm action={saveDemoPenalty} label="Salvează scadența">
                       <input type="hidden" name="operation" value="dueDate" />
@@ -95,7 +94,7 @@ export async function FinanceScreen({ environment }: { environment: AppEnvironme
 
       <section className="grid gap-3">
         <h2 className="text-xl font-semibold">Ieșiri bancare pe lună și categorie</h2>
-        <dl className="grid gap-3 rounded-xl border border-slate-200 bg-white p-5 text-sm sm:grid-cols-3">
+        <dl className="grid gap-3 p25-card text-sm sm:grid-cols-3">
           {([
             ["Plăți către furnizori și servicii", data.suppliers],
             ["Comisioane bancare", data.fees],
@@ -104,12 +103,12 @@ export async function FinanceScreen({ environment }: { environment: AppEnvironme
           ] as const).map(([label, amount]) => <div key={label}><dt>{label}</dt><dd className="font-semibold">{formatMinorAsRon(amount)}</dd></div>)}
           {data.closingBalance !== null && <div><dt>Sold bancar final</dt><dd className="font-semibold">{formatMinorAsRon(data.closingBalance)}</dd></div>}
         </dl>
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-sage bg-surface shadow-sm" tabIndex={0} role="region" aria-label="Tabel">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-100"><tr>{["Luna", "Categorie", "Sumă"].map((label) => <th scope="col" key={label} className="p-3">{label}</th>)}</tr></thead>
+            <thead className="bg-sage/55"><tr>{["Luna", "Categorie", "Sumă"].map((label) => <th scope="col" key={label} className="p-3">{label}</th>)}</tr></thead>
             <tbody>
               {data.expenses.map(({ month, category, amount }) => (
-                <tr className="border-t border-slate-200" key={`${month}:${category}`}>
+                <tr className="border-t border-sage" key={`${month}:${category}`}>
                   <td className="p-3">{formatDemoPeriod(new Date(`${month}-01`))}</td><td className="p-3">{category}</td>
                   <td className="p-3">{formatMinorAsRon(amount)}</td>
                 </tr>
@@ -119,6 +118,5 @@ export async function FinanceScreen({ environment }: { environment: AppEnvironme
           </table>
         </div>
       </section>
-    </main>
-  );
+    </main> });
 }

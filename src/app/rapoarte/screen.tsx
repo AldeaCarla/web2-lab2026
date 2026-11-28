@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AppShell } from "../ui/shell";
 import { redirect } from "next/navigation";
 import type { AppEnvironment } from "../../lib/authz";
 import { canReconcile } from "../../lib/reconciliation/access";
@@ -22,14 +22,12 @@ export async function ReportsScreen({ environment, searchParams }: { environment
     : !association ? "Configurează denumirea asociației REAL înainte de a genera rapoarte."
     : report?.invalidMonth ? "Luna selectată nu este disponibilă pentru acest raport." : null;
 
-  return (
-    <main className="mx-auto grid max-w-7xl gap-5 px-5 py-8">
+  return AppShell({ current: action, mode: environment, children: <main className="p25-page">
       <div>
-        <Link href="/" className="text-sm text-blue-800 underline">Dashboard</Link>
-        <h1 className="mt-2 text-3xl font-semibold">Rapoarte</h1>
-        <p className="text-sm text-slate-600">{environment === "DEMO" ? "DEMO · DATE FICTIVE" : "REAL"}</p>
+        <h1>Rapoarte</h1>
+        <p className="text-sm text-muted">{environment === "DEMO" ? "DEMO · DATE FICTIVE" : "REAL"}</p>
       </div>
-      <form action={action} className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4">
+      <form action={action} className="flex flex-wrap items-end gap-3 p25-card">
         <label className="grid gap-1 text-sm font-medium">
           Raport
           <select name="raport" defaultValue={selection?.kind ?? "intretinere"} className="rounded border border-slate-300 p-2">
@@ -43,9 +41,9 @@ export async function ReportsScreen({ environment, searchParams }: { environment
             {report?.months.map((month) => <option key={month} value={month}>{monthLabel(month)}</option>)}
           </select>
         </label>
-        <button type="submit" className="rounded bg-blue-800 px-4 py-2 text-sm font-semibold text-white">Afișează</button>
+        <button type="submit" className="p25-button">Afișează</button>
         {selection && document && !error && (
-          <a className="rounded border border-blue-800 px-4 py-2 text-sm font-semibold text-blue-800"
+          <a className="p25-secondary"
             href={`/api/reports/${environment.toLowerCase()}?raport=${selection.kind}&luna=${selection.month}`}>
             Descarcă PDF
           </a>
@@ -61,14 +59,14 @@ export async function ReportsScreen({ environment, searchParams }: { environment
             {document.notes.map((note) => <p className="text-sm text-slate-700" key={note}>{note}</p>)}
           </div>
           {document.tables.map((table, tableIndex) => (
-            <div key={tableIndex} className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            <div key={tableIndex} className="overflow-x-auto rounded-xl border border-sage bg-surface shadow-sm" tabIndex={0} role="region" aria-label="Tabel">
               <table className="w-full border-collapse text-left text-sm">
                 <caption className="px-4 py-3 text-left font-semibold">{table.title}</caption>
-                <thead className="bg-slate-100"><tr>
+                <thead className="bg-sage/55"><tr>
                   {table.columns.map((column) => <th key={column} scope="col" className="px-4 py-2">{column}</th>)}
                 </tr></thead>
                 <tbody>{table.rows.map((row, rowIndex) => (
-                  <tr className="border-t border-slate-200" key={rowIndex}>
+                  <tr className="border-t border-sage" key={rowIndex}>
                     {row.map((cell, index) => <td key={index} className="px-4 py-2">{cell}</td>)}
                   </tr>
                 ))}</tbody>
@@ -77,6 +75,5 @@ export async function ReportsScreen({ environment, searchParams }: { environment
           ))}
         </>
       )}
-    </main>
-  );
+    </main> });
 }

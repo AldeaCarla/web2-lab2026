@@ -1,5 +1,7 @@
 "use client";
 
+import { AuthFrame } from "../ui/auth-frame";
+
 import { FormEvent, useState } from "react";
 import { authClient } from "../../lib/auth-client";
 
@@ -15,10 +17,10 @@ export default function ForgotPasswordPage() {
       setMessage("Recuperarea parolei nu este disponibilă momentan. Serviciul de e-mail nu este configurat.");
     }
   }
-  return <main className="mx-auto grid min-h-screen max-w-md content-center px-6"><form onSubmit={submit} className="grid gap-4 rounded-2xl border bg-white p-7">
+  return <AuthFrame><form onSubmit={submit} className="p25-card grid gap-4">
     <h1 className="text-2xl font-semibold">Recuperare parolă</h1>
-    <label className="grid gap-1 text-sm">E-mail<input required type="email" name="email" className="rounded-lg border p-3" /></label>
-    {message ? <p role="status" className="text-sm text-slate-700">{message}</p> : null}
-    <button className="rounded-lg bg-blue-700 p-3 font-semibold text-white">Solicită link temporar</button>
-  </form></main>;
+    <label className="grid gap-1 text-sm">E-mail<input required type="email" name="email" className="p25-field" /></label>
+    {message ? <p role="status" className="p25-notice text-sm">{message}</p> : null}
+    <button className="p25-button">Solicită link temporar</button>
+  </form></AuthFrame>;
 }

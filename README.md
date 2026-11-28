@@ -125,4 +125,6 @@ Testele PostgreSQL rulează cu `npm run test:db` numai după `npm run db:migrate
 
 Versiunile locale verificate la baseline: Node.js `24.22.3`, npm `11.19.1`, Prisma `7.10.0`, Next.js `16.4.6`, TypeScript `5.9.3`. Build-ul de producție folosește Webpack prin `npm run build`; TypeScript nu este dezactivat.
 
+Interfața Etapei 9.1 folosește Inter local și aceeași navigare pentru ecranele autentificate, cu opțiuni adaptate rolului și mediului. Dashboardul rămâne exclusiv DEMO. Direcția vizuală și verificările de acceptare sunt documentate în [DS-002](docs/design/DESIGN.md#ds-002--redesign-uiux-etapa-91).
+
 Pentru jurnalul activităților cu AI, șabloanele de interviu și inventarul extraselor, vezi [AI_LOG.md](AI_LOG.md), [INTERVIEW.md](INTERVIEW.md) și [STATEMENTS.md](STATEMENTS.md). Designul DS-001 pentru dashboard-ul administratorului este aprobat; celelalte tokens și ecrane din `docs/design/` rămân propuneri.

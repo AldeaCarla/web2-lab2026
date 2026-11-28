@@ -22,6 +22,7 @@
 - D-014 · Alocări parțiale, ieșiri bancare și penalități estimate
 - D-015 · Rapoarte și export PDF la cerere
 - D-016 · Portal de membru REAL și audit pe domenii
+- D-017 · Identitate vizuală comună și dashboard DEMO
 
 ---
 
@@ -122,3 +123,9 @@
 - **Rule:** Administratorul REAL confirmă o legătură unică în ambele direcții între cont și membru REAL. Portalul doar în citire cere rolul membru și o singură atribuire activă, fără suprapuneri. Intervalul este `[validFrom, validTo)`, iar obligațiile sunt vizibile doar pentru luni integral incluse. Luna de tranziție și datele foștilor locatari sunt protejate. După expirare, dezactivare sau revocare accesul financiar se oprește. Rolul redobândit cere reconfirmarea legăturii. Istoricul prezintă doar data, suma și luna obligației pentru alocările din intervalul autorizat. Penalitățile REAL rămân necalculate. Regulile de vizibilitate nu transferă responsabilitatea contabilă. Jurnalul existent este extins cu domeniile DEMO, REAL, Global și Istoric. Administratorii citesc doar domeniile autorizate. Evenimentele de succes sunt înregistrate atomic cu operația, inclusiv reconcilierea automată cu rezultat zero. Detaliile sunt minimizate, iar datele de e-mail sunt eliminate din intrările vechi de creare a invitațiilor. Interfața jurnalului permite consultare și filtrare.
 - **Why:** Delimitează accesul membrului de gestiunea apartamentului, păstrează istoricul și permite verificarea mutațiilor fără expunerea documentelor, secretelor sau a datelor bancare.
 - **Evidence:** Aprobarea explicită a regulilor de vizibilitate, identitate și audit pentru Etapa 9.
+
+## D-017 · Identitate vizuală comună și dashboard DEMO
+- **Status:** approved
+- **Rule:** Etapa 9.1 folosește paleta verde pădure, crem, alb, auriu discret și salvie, Inter local, pictograme SVG inline și componente Tailwind comune. Navigarea respectă rolul și mediul autorizat. Dashboardul principal rămâne exclusiv DEMO. Filtrul lunar schimbă cardurile și graficul obligațiilor, iar graficul comparativ păstrează toate lunile și evidențiază selecția. Cardul se numește Principal rămas de plată. Antetul REAL folosește denumirea configurată sau P25. Portalul afișează sumarul din datele deja autorizate prin D-016. Rapoartele PDF urmează D-015.
+- **Why:** Unifică interfața și face situația financiară mai ușor de citit, cu aceleași permisiuni și calcule.
+- **Evidence:** Aprobarea explicită a direcției vizuale, a soluțiilor tehnice și a celor trei reguli de dashboard pentru Etapa 9.1. Utilizatorul a confirmat ulterior validarea vizuală și manuală a implementării.

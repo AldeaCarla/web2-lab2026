@@ -3,6 +3,11 @@ import { expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createVerifiedTestPool } from "./test-database.mjs";
 
+vi.mock("next/navigation", async (original) => ({
+  ...await original(),
+  useRouter: () => ({ replace() {}, refresh() {} }),
+}));
+
 const roles = vi.hoisted(() => ({ DEMO: [], REAL: [] }));
 vi.mock("../../src/lib/authz", () => ({
   getAuthorizedContext: async (environment) => ({ environment, roles: roles[environment] }),

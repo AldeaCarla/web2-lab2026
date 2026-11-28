@@ -34,22 +34,22 @@ export function AccountsPanel({ accounts }: { accounts: Account[] }) {
     catch { setMessage("Contul nu a putut fi dezactivat."); }
   }
 
-  return <section className="grid gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+  return <section className="grid gap-5 p25-card">
     <div><h2 className="text-lg font-semibold">Conturi și invitații</h2><p className="mt-1 text-sm text-slate-600">Linkurile expiră după 48 de ore. Transmite-le printr-un canal sigur.</p></div>
     <form className="grid gap-3 sm:grid-cols-[1fr_180px_auto]" onSubmit={submitInvite}>
-      <input aria-label="E-mail invitat" required type="email" name="email" placeholder="adresa@exemplu.ro" className="rounded-lg border p-3" />
-      <select aria-label="Rol invitat" name="role" className="rounded-lg border p-3"><option value="membru">Membru</option><option value="casier">Casier</option><option value="administrator">Administrator</option></select>
-      <button disabled={busy} className="rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white">Creează invitația</button>
+      <input aria-label="E-mail invitat" required type="email" name="email" placeholder="adresa@exemplu.ro" className="p25-field" />
+      <select aria-label="Rol invitat" name="role" className="p25-field"><option value="membru">Membru</option><option value="casier">Casier</option><option value="administrator">Administrator</option></select>
+      <button disabled={busy} className="p25-button">Creează invitația</button>
     </form>
     {message ? <p role="status" className="break-all text-sm text-slate-700">{message}{inviteUrl ? <><br /><a className="underline" href={inviteUrl}>{inviteUrl}</a></> : null}</p> : null}
     <ul className="divide-y divide-slate-100">
       {accounts.map((account) => <li key={account.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
         <div><p className="font-medium">{account.displayName || account.email}</p><p className="text-xs text-slate-500">{account.email}{account.disabledAt ? " · dezactivat" : ""}</p></div>
         <div className="flex items-center gap-2">
-          <select aria-label={`Rol pentru ${account.email}`} disabled={Boolean(account.disabledAt)} value={account.roles[0] ?? "membru"} onChange={(event) => void changeRole(account, event.target.value)} className="rounded-lg border p-2 text-sm">
+          <select aria-label={`Rol pentru ${account.email}`} disabled={Boolean(account.disabledAt)} value={account.roles[0] ?? "membru"} onChange={(event) => void changeRole(account, event.target.value)} className="p25-field text-sm">
             <option value="administrator">Administrator</option><option value="casier">Casier</option><option value="membru">Membru</option>
           </select>
-          {!account.disabledAt ? <button onClick={() => void deactivate(account)} className="rounded-lg border px-3 py-2 text-sm">Dezactivează</button> : null}
+          {!account.disabledAt ? <button onClick={() => void deactivate(account)} className="p25-secondary">Dezactivează</button> : null}
         </div>
       </li>)}
     </ul>

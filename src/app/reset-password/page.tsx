@@ -1,5 +1,9 @@
 "use client";
 
+import { PasswordField } from "../ui/password-field";
+
+import { AuthFrame } from "../ui/auth-frame";
+
 import { FormEvent, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { authClient } from "../../lib/auth-client";
@@ -18,15 +22,15 @@ function ResetPasswordForm() {
     if (result.error) { setMessage("Linkul este invalid sau expirat."); return; }
     router.replace("/login?password=reset");
   }
-  return <form onSubmit={submit} className="grid gap-4 rounded-2xl border bg-white p-7">
+  return <form onSubmit={submit} className="p25-card grid gap-4">
     <h1 className="text-2xl font-semibold">Alege o parolă nouă</h1>
-    <label className="grid gap-1 text-sm">Parolă<input required minLength={8} maxLength={128} type="password" name="password" className="rounded-lg border p-3" /></label>
-    <label className="grid gap-1 text-sm">Confirmă parola<input required minLength={8} maxLength={128} type="password" name="confirm" className="rounded-lg border p-3" /></label>
-    {message ? <p role="alert" className="text-sm text-red-700">{message}</p> : null}
-    <button className="rounded-lg bg-blue-700 p-3 font-semibold text-white">Schimbă parola</button>
+    <PasswordField label="Parolă" required autoComplete="new-password" minLength={8} maxLength={128} name="password" />
+    <PasswordField label="Confirmă parola" required autoComplete="new-password" minLength={8} maxLength={128} name="confirm" />
+    {message ? <p role="alert" className="p25-notice p25-notice-error text-sm">{message}</p> : null}
+    <button className="p25-button">Schimbă parola</button>
   </form>;
 }
 
 export default function ResetPasswordPage() {
-  return <main className="mx-auto grid min-h-screen max-w-md content-center px-6"><Suspense fallback={<p>Se încarcă…</p>}><ResetPasswordForm /></Suspense></main>;
+  return <AuthFrame><Suspense fallback={<p>Se încarcă…</p>}><ResetPasswordForm /></Suspense></AuthFrame>;
 }

@@ -3,6 +3,11 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createVerifiedTestPool } from "./test-database.mjs";
 
+vi.mock("next/navigation", async (original) => ({
+  ...await original(),
+  useRouter: () => ({ replace() {}, refresh() {} }),
+}));
+
 const session = vi.hoisted(() => ({ userId: null }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("../../src/lib/auth.ts", () => ({

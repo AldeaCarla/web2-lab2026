@@ -71,3 +71,15 @@ Mock-ul este static: butoanele și legăturile nu execută fluxuri. Contul, peri
 - Confirmarea paletei și a fonturilor de către utilizator.
 - Confirmarea vocabularului și a priorităților ecranului după interviul real.
 - DS-001 este aprobat; mock-urile pentru ecrane noi necesită propria revizuire și aprobare.
+
+## DS-002 — Redesign UI/UX Etapa 9.1
+
+Direcția, planul tehnic și implementarea au fost aprobate de utilizator după validarea vizuală și manuală. Mock-ul DS-001 rămâne referință pentru versiunea precedentă.
+
+- Verde pădure `#173D32`, crem `#F7F5EF`, alb `#FFFFFF`, auriu discret `#B79B65`, salvie `#DCE8DF` și text `#24352E`. Auriul pe fundal deschis este accent decorativ. Stările esențiale folosesc text și contrast.
+- Inter este distribuit local în format WOFF2 cu licența SIL OFL. Pictogramele sunt SVG inline. Cadrul folosește meniu lateral pe desktop și meniu compact pe telefon.
+- Dashboardul de la `/` rămâne DEMO și afișează agregări ale extraselor Bloc A și ale obligațiilor. Cardurile și graficul circular urmează filtrul, iar graficul comparativ păstrează toate lunile și marchează selecția.
+- Portalul prezintă soldul și lunile achitate numai din obligațiile deja autorizate. Designul PDF rămâne definit de D-015.
+- Probe de acceptare vizuală: autentificare, dashboard, import, reconciliere, finanțe, rapoarte, audit și portal. Verifică desktop și mobil, focusul și meniul, ecranele goale și drepturile fiecărui rol.
+
+**Validare manuală confirmată:** autentificarea și controlul de vizibilitate a parolei, meniul pe mobil, dashboardul pe desktop și filtrul pentru februarie 2026. Cardurile și graficul circular au reflectat luna selectată. Graficul comparativ a evidențiat februarie și a păstrat toate cele trei luni. Utilizatorul a confirmat lizibilitatea și ușurința de folosire a paginilor verificate.

@@ -1,6 +1,7 @@
+import { AuthFrame } from "../ui/auth-frame";
 import { Suspense } from "react";
 import AcceptInvitationForm from "./form";
 
 export default function AcceptInvitationPage() {
-  return <Suspense fallback={<main className="mx-auto grid min-h-screen max-w-md content-center px-6">Se încarcă invitația…</main>}><AcceptInvitationForm /></Suspense>;
+  return <AuthFrame><Suspense fallback={<p role="status">Se încarcă invitația…</p>}><AcceptInvitationForm /></Suspense></AuthFrame>;
 }

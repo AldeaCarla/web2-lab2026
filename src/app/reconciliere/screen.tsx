@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AppShell } from "../ui/shell";
 import { notFound } from "next/navigation";
 import type { AppEnvironment } from "../../lib/authz";
 import { formatDemoPeriod, formatMinorAsRon } from "../../lib/demo-dashboard-data";
@@ -46,15 +46,13 @@ export async function ReconciliationScreen({ environment, searchParams }: {
   })).filter((obligation) => obligation.remaining > BigInt(0));
 
   const action = environment === "DEMO" ? reconcileDemo : reconcileReal;
-  return (
-    <main className="mx-auto grid max-w-6xl gap-6 px-5 py-8">
-      <Link href="/" className="w-fit text-sm font-semibold text-blue-800 underline">Înapoi la dashboard</Link>
+  return AppShell({ current: environment === "DEMO" ? "/reconciliere" : "/real/reconciliere", mode: environment, children: <main className="p25-page">
       <div>
         <p className="text-sm font-semibold text-amber-900">{environment === "DEMO" ? "DEMO · DATE FICTIVE" : "REAL"}</p>
-        <h1 className="mt-2 text-3xl font-semibold text-slate-950">Reconciliere bancară</h1>
+        <h1>Reconciliere bancară</h1>
       </div>
 
-      <section className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5">
+      <section className="grid gap-4 p25-card">
         <form className="flex flex-wrap items-end gap-3">
           <label className="grid gap-1 text-sm font-semibold">Luna extrasului
             <select className={fieldClass} name="month" defaultValue={activeMonth}>
@@ -68,7 +66,7 @@ export async function ReconciliationScreen({ environment, searchParams }: {
               {Object.entries(statuses).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
             </select>
           </label>
-          <button className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white">Aplică filtrele</button>
+          <button className="p25-button">Aplică filtrele</button>
         </form>
         {environment === "DEMO" ? (
           <ActionForm action={action} label="Reconciliază automat">
@@ -84,9 +82,9 @@ export async function ReconciliationScreen({ environment, searchParams }: {
         </dl>
       </section>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-sage bg-surface shadow-sm" tabIndex={0} role="region" aria-label="Tabel">
         <table className="w-full text-left text-sm">
-          <thead className="bg-slate-100">
+          <thead className="bg-sage/55">
             <tr>{["Data", "Descriere", "Sumă", "Stare", "Asociere"].map((label) => <th scope="col" className="p-3" key={label}>{label}</th>)}</tr>
           </thead>
           <tbody>
@@ -95,16 +93,16 @@ export async function ReconciliationScreen({ environment, searchParams }: {
                 ? openObligations.filter((obligation) => row.amountMinor <= obligation.remaining) : [];
               const association = row.reconciliation;
               return (
-                <tr className="border-t border-slate-200 align-top" key={row.id}>
+                <tr className="border-t border-sage align-top" key={row.id}>
                   <td className="whitespace-nowrap p-3">{dayFormat.format(row.bookedAt)}</td>
                   <td className="p-3">{row.description ?? "—"}</td>
                   <td className="whitespace-nowrap p-3">{formatMinorAsRon(row.amountMinor)}</td>
-                  <td className="p-3">{statuses[row.status]}</td>
+                  <td className="p-3"><span className={`p25-status ${row.status === "reconciled" ? "p25-status-good" : row.status === "unreconciled" ? "p25-status-partial" : "bg-sage"}`}>{statuses[row.status]}</span></td>
                   <td className="p-3">
                     {association ? (
                       <div className="grid gap-2">
                         <p>{association.obligation.apartment.label} · {formatDemoPeriod(association.obligation.periodStart)}</p>
-                        <p className="text-slate-600">{association.explanation ?? "Asociere manuală."}</p>
+                        <p className="text-muted">{association.explanation ?? "Asociere manuală."}</p>
                         <ActionForm action={action} label="Anulează asocierea">
                           <input type="hidden" name="operation" value="cancel" />
                           <input type="hidden" name="id" value={association.id} />
@@ -119,15 +117,14 @@ export async function ReconciliationScreen({ environment, searchParams }: {
                           {available.map((item) => <option key={item.id} value={item.id}>{item.apartment.label} · {formatDemoPeriod(item.periodStart)} · rămas {formatMinorAsRon(item.remaining)}</option>)}
                         </select>
                       </ActionForm>
-                    ) : <span className="text-slate-600">Nicio obligație cu sold disponibil suficient.</span>)}
+                    ) : <span className="text-muted">Nicio obligație cu sold disponibil suficient.</span>)}
                   </td>
                 </tr>
               );
             })}
-            {!visibleRows.length && <tr><td colSpan={5} className="p-4 text-slate-600">Nicio tranzacție pentru filtrele selectate.</td></tr>}
+            {!visibleRows.length && <tr><td colSpan={5} className="p-4 text-muted">Nicio tranzacție pentru filtrele selectate.</td></tr>}
           </tbody>
         </table>
       </div>
-    </main>
-  );
+    </main> });
 }

@@ -1,3 +1,5 @@
+import { dashboardMetrics } from "./dashboard-presentation";
+import { reportObligation } from "./reports/model";
 import { prisma } from "./prisma";
 import { importEnvironment, stage5BankLabel } from "./imports/scope.mjs";
 
@@ -69,4 +71,29 @@ export function formatDemoPeriod(date: Date) {
     year: "numeric",
     timeZone: "UTC",
   }).format(date);
+}
+
+// Dashboard-specific read, with the same statement and obligation cutoffs as reports.
+export async function getDemoDashboardMetrics(selection: string, asOf = new Date()) {
+  return prisma.$transaction(async (db) => {
+    const statements = await db.statement.findMany({
+      where: { environment: importEnvironment, bankAccount: { label: stage5BankLabel } },
+      select: {
+        periodStart: true, periodEnd: true, openingBalanceMinor: true, closingBalanceMinor: true,
+        transactions: { select: { amountMinor: true } },
+      },
+    });
+    const obligations = await db.obligation.findMany({
+      where: { environment: "DEMO" },
+      select: {
+        amountMinor: true, periodStart: true,
+        reconciliations: { select: { transaction: { select: { amountMinor: true, bookedAt: true } } } },
+      },
+    });
+    const balances = obligations.map(({ amountMinor, periodStart, reconciliations }) => ({
+      amountMinor, periodStart,
+      ...reportObligation(amountMinor, null, null, reconciliations.map(({ transaction }) => transaction), asOf),
+    }));
+    return dashboardMetrics(statements, balances, selection);
+  }, { isolationLevel: "RepeatableRead" });
 }

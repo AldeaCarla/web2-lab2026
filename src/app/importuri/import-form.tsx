@@ -11,7 +11,7 @@ type Preview = {
   rows: string[][];
 };
 
-const button = "rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50";
+const button = "p25-button";
 
 export function ImportForm() {
   const input = useRef<HTMLInputElement>(null);
@@ -50,7 +50,7 @@ export function ImportForm() {
   }
 
   return (
-    <form className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5"
+    <form className="grid gap-4 p25-card"
       onSubmit={(event) => { event.preventDefault(); void send("preview"); }}>
       <label className="grid gap-2 text-sm font-semibold">
         Document Excel sau PDF

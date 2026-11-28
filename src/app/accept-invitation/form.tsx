@@ -1,5 +1,7 @@
 "use client";
 
+import { PasswordField } from "../ui/password-field";
+
 import { FormEvent, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 
@@ -18,11 +20,11 @@ export default function AcceptInvitationForm() {
     if (!response.ok) { setMessage("Invitația nu este validă sau nu mai poate fi folosită."); return; }
     router.replace("/login?invitation=accepted");
   }
-  return <main className="mx-auto grid min-h-screen max-w-md content-center px-6"><form onSubmit={submit} className="grid gap-4 rounded-2xl border bg-white p-7">
+  return <form onSubmit={submit} className="p25-card grid gap-4">
     <h1 className="text-2xl font-semibold">Acceptă invitația</h1>
-    <label className="grid gap-1 text-sm">Nume<input required maxLength={120} name="name" className="rounded-lg border p-3" /></label>
-    <label className="grid gap-1 text-sm">Alege parola<input required minLength={8} maxLength={128} type="password" name="password" className="rounded-lg border p-3" /></label>
-    {message ? <p role="alert" className="text-sm text-red-700">{message}</p> : null}
-    <button disabled={busy} className="rounded-lg bg-blue-700 p-3 font-semibold text-white">{busy ? "Se procesează…" : "Creează contul"}</button>
-  </form></main>;
+    <label className="grid gap-1 text-sm">Nume<input required maxLength={120} name="name" className="p25-field" /></label>
+    <PasswordField label="Alege parola" required autoComplete="new-password" minLength={8} maxLength={128} name="password" />
+    {message ? <p role="alert" className="p25-notice p25-notice-error text-sm">{message}</p> : null}
+    <button disabled={busy} className="p25-button">{busy ? "Se procesează…" : "Creează contul"}</button>
+  </form>;
 }

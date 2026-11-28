@@ -1,3 +1,4 @@
+import { AppShell } from "../ui/shell";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auditActions, auditDetails, auditScopeLabels, auditScopes } from "../../lib/audit";
@@ -26,21 +27,20 @@ export default async function AuditPage({ searchParams }: {
   });
   const pageLink = (value: number) => "/audit?" + new URLSearchParams({ ...(action ? { action } : {}), page: String(value) });
   const date = new Intl.DateTimeFormat("ro-RO", { dateStyle: "short", timeStyle: "medium", timeZone: "Europe/Bucharest" });
-  return <main className="mx-auto grid max-w-6xl gap-5 px-5 py-8">
-    <Link className="text-sm text-blue-800 underline" href="/">Dashboard</Link>
-    <h1 className="text-3xl font-semibold">Jurnal de audit</h1>
-    <form action="/audit" className="flex flex-wrap items-end gap-3 rounded-xl border bg-white p-4">
+  return AppShell({ current: "/audit", mode: "AUDIT", children: <main className="p25-page">
+    <h1>Jurnal de audit</h1>
+    <form action="/audit" className="flex flex-wrap items-end gap-3 p25-card">
       <label className="grid gap-1 text-sm">Acțiune
         <select className="rounded border p-2" name="action" defaultValue={action ?? ""}>
           <option value="">Toate acțiunile</option>
           {auditActions.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
         </select>
       </label>
-      <button className="rounded bg-blue-800 px-4 py-2 text-white">Filtrează</button>
+      <button className="p25-button">Filtrează</button>
     </form>
-    <p className="text-sm text-slate-600">Actorul și contul vizat sunt afișate prin ID. Evenimentele istorice au mediu nespecificat.</p>
+    <p className="text-sm text-muted">Actorul și contul vizat sunt afișate prin ID. Evenimentele istorice au mediu nespecificat.</p>
     {events.length === 0 ? <p>Nu există evenimente pentru selecția curentă.</p> :
-      <div className="overflow-x-auto rounded-xl border bg-white">
+      <div className="overflow-x-auto rounded-xl border border-sage bg-surface shadow-sm" tabIndex={0} role="region" aria-label="Tabel">
         <table className="w-full text-left text-sm">
           <thead><tr>{["Data", "Utilizator", "Domeniu", "Acțiune", "Detalii"].map((header) =>
             <th key={header} scope="col" className="p-3">{header}</th>)}</tr></thead>
@@ -58,5 +58,5 @@ export default async function AuditPage({ searchParams }: {
       {page > 1 && <Link className="underline" href={pageLink(page - 1)}>Pagina anterioară</Link>}
       {events.length > pageSize && <Link className="underline" href={pageLink(page + 1)}>Pagina următoare</Link>}
     </nav>
-  </main>;
+  </main> });
 }

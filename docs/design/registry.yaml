@@ -17,3 +17,10 @@ screens:
       - success
     data: "Fără date reale; indicatorii din mock sunt placeholders goi."
     approval: "Aprobat de utilizator după revizuire vizuală desktop și mobil, 2026-11-19."
+  - id: DS-002
+    name: Redesign UI/UX P25
+    route: /
+    audience: administrator, casier, membru și utilizator anonim
+    status: approved
+    supersedes: DS-001
+    approval: "Direcția, planul tehnic și implementarea sunt aprobate. Utilizatorul a confirmat validarea vizuală și manuală."

@@ -16,8 +16,8 @@ export function PortalPanel({ accounts, apartments, members }: { accounts: Accou
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const account = accounts.find(({ id }) => id === selected);
-  const field = "rounded-lg border p-2";
-  const button = "rounded-lg border px-3 py-2 text-sm";
+  const field = "p25-field";
+  const button = "p25-secondary";
 
   async function save(form: FormData) {
     if (!account) return;
@@ -32,7 +32,7 @@ export function PortalPanel({ accounts, apartments, members }: { accounts: Accou
     } finally { setBusy(false); }
   }
 
-  return <section className="grid gap-3 rounded-xl border bg-white p-5">
+  return <section className="grid gap-3 p25-card">
     <h2 className="text-lg font-semibold">Acces la portal · REAL</h2>
     <label className="grid gap-1 text-sm">Cont de membru
       <select className={field} value={selected} onChange={(event) => { setSelected(event.target.value); setMessage(""); }}>

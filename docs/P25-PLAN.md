@@ -1,6 +1,6 @@
 # P25 — Plan de implementare
 
-**Status:** planul oficial BUILD GENERAL P25 este aprobat. Etapele 0–9 sunt încheiate, inclusiv verificarea manuală a rapoartelor, a portalului de membru REAL și a jurnalului de audit pe domenii. Modelul Etapei 2 rămâne o bază de proiectare. Schema implementată, regulile aprobate și funcțiile amânate sunt descrise în etapele de mai jos.
+**Status:** planul oficial BUILD GENERAL P25 este aprobat. Etapele 0–9.1 sunt încheiate, inclusiv verificarea manuală a rapoartelor, a portalului de membru REAL și a jurnalului de audit pe domenii. Modelul Etapei 2 rămâne o bază de proiectare. Schema implementată, regulile aprobate și funcțiile amânate sunt descrise în etapele de mai jos.
 
 **Scop:** aplicație web pentru o singură asociație per instalare, fără multi-tenancy. P25 gestionează importul extraselor, tranzacțiile, obligațiile și plățile, modulul complet de cheltuieli, reconcilierea, penalitățile configurabile, rapoartele și portalul membrilor.
 
@@ -104,6 +104,7 @@ Raportul de reconciliere trebuie să închidă exact: **sold inițial + încasă
 7. **Alocări, cheltuieli și penalități:** mai multe încasări alocate manual unei obligații, principal datorat/achitat/rămas, ieșiri bancare grupate pe lună și categorie și penalitate estimată separat în DEMO, conform D-014. Sunt amânate avansurile, supraplățile, împărțirea unei încasări între obligații, registrul furnizorilor, contractele, facturile și evidența facturilor neachitate. Vezi [ghidul Etapei 7](demo/STAGE7-FINANCES.md).
 8. **Rapoarte — închis:** lista de întreținere, raportul de reconciliere și raportul financiar cu ieșiri pe categorii, pentru o lună disponibilă sau toate lunile. Acces administrator/casier, ecran comun și export PDF A4 generat la cerere. D-008 se verifică exact pe cont. D-015 fixează comportamentul pentru extrase discontinue, denumirile asociației și separarea DEMO/REAL. Vezi [ghidul Etapei 8](demo/STAGE8-REPORTS.md).
 9. **Portal membri și audit — închis:** portal membru, audit, separare DEMO/REAL și acces numai la datele permise într-o instalare pentru o singură asociație. Autorizarea server-side și sesiunile sunt stabilite în Etapa 4; Q-018 este rezolvată prin D-016. Portalul afișează obligațiile din lunile integral cuprinse în atribuirea activă și plățile alocate din interval. Jurnalul administratorului filtrează evenimentele după acțiune și respectă domeniul autorizat. Vezi [ghidul Etapei 9](demo/STAGE9-PORTAL-AUDIT.md).
+9.1. **Redesign UI/UX — închis:** identitate vizuală comună, navigare adaptată la rol și ecran, fluxuri de autentificare restilizate, dashboard DEMO cu indicatori și grafice și portal optimizat pentru telefon. Verificările tehnice și validarea vizuală și manuală au fost confirmate. Vezi [DS-002](design/DESIGN.md#ds-002--redesign-uiux-etapa-91).
 10. **Testare și livrare:** teste Vitest și Playwright, GitHub Actions, Docker și documentație. Deploy-ul necesită o aprobare separată.
 
 ## Întrebări deschise
