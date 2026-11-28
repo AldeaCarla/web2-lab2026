@@ -1,5 +1,7 @@
 # Evidența extraselor și a datelor
 
+Pentru extrasele didactice acceptate în Etapa 5, vezi [ghidul de import DEMO](docs/demo/STAGE5-IMPORT.md). Inventarul de mai jos privește formatele bancare reale.
+
 **Stare:** registru gol. Nu au fost furnizate sau inventariate extrase reale prin acest document.
 
 Înregistrează aici numai existența și proveniența unui artefact, nu conținutul bancar propriu-zis. Păstrează fișierul într-o locație protejată, în afara repository-ului. Nu adăuga numere complete de cont, nume de plătitori, IBAN-uri, solduri reale sau date de autentificare în acest registru.

@@ -1,16 +1,10 @@
 # P25 – Reconciliere bancară
 
-Aplicație web pentru o singură asociație per instalare, fără multi-tenancy. Repository-ul conține fundația PostgreSQL/Prisma, seed-ul și dashboard-ul DEMO și fișiere fictive de extras. Importul bancar, reconcilierea, cheltuielile, plățile către furnizori, rapoartele și portalul de membri sunt scope-ul aprobat, dar nu sunt încă implementate. Datele DEMO sunt marcate și strict separate de REAL.
+P25 este o aplicație web pentru o singură asociație per instalare. Etapele 0–5 includ fundația PostgreSQL/Prisma, datele și dashboardul DEMO, autentificarea cu autorizare pe server și importul didactic Excel/PDF pentru Blocul A. Datele DEMO sunt fictive și strict separate de REAL.
 
-## Scope
+Pentru instalarea locală și demonstrarea importului celor 12 documente, urmează [ghidul Etapei 5](docs/demo/STAGE5-IMPORT.md). Demonstrația folosește baza nouă `p25_demo_stage5`, alături de baza existentă și serviciul de test izolat.
 
-Planul P25 acoperă importul controlat de extrase, reconcilierea, obligațiile, plățile și alocările, penalitățile configurabile, rapoartele și portalul membrilor. Modulul complet de cheltuieli include furnizori, facturi, categorii, documente justificative, plăți integrale și parțiale, solduri neachitate, corecții și rapoarte. Plata către furnizor și tranzacția bancară aferentă nu se contabilizează de două ori. Mediile DEMO și REAL rămân strict separate. Necunoscutele financiare și contabile rămân deschise până la confirmarea administratorului sau contabilului; vezi [OPEN-QUESTIONS.md](docs/agents/OPEN-QUESTIONS.md).
-
-**În afara stării actuale:** importul bancar, reconcilierea, calculele de penalități, rapoartele și portalul nu sunt încă funcționale. Autentificarea, autorizarea și datele de business nu sunt încă implementate. Nu există încă reguli sau extrase reale confirmate.
-
-## Starea etapelor P25
-
-Etapele 0–3 sunt încheiate. Modelul Etapei 2 este acceptat ca bază de proiectare, dar rămâne propunere și nu este implementat integral în schema Prisma sau în migrarea curentă. Etapa 4 este autentificare, sesiuni și autorizare server-side; importul bancar este planificat pentru Etapa 5. Vezi [planul oficial P25](docs/P25-PLAN.md) pentru ordinea completă.
+Modelul Etapei 2 rămâne o bază de proiectare. Reconcilierea, alocările, penalitățile, cheltuielile, rapoartele și portalul membrilor sunt etape ulterioare. Vezi [planul oficial P25](docs/P25-PLAN.md) și [întrebările financiare deschise](docs/agents/OPEN-QUESTIONS.md).
 
 ## Stack
 
@@ -55,7 +49,7 @@ Versiunea Node este notată în `.nvmrc`. În Ubuntu, activeaz-o cu:
 nvm use
 ```
 
-## Pornire locală
+## Configurarea serviciilor locale
 
 1. Creează fișierul local de configurare:
 
@@ -92,11 +86,7 @@ nvm use
    npm run db:generate
    ```
 
-6. Aplică migrarea bazei DEMO:
-
-   ```bash
-   npm run db:migrate:deploy
-   ```
+6. Pentru aplicație, creează și migrează numai baza DEMO nouă, conform [ghidului Etapei 5](docs/demo/STAGE5-IMPORT.md).
 
 7. Aplică migrarea existentă pe baza izolată de teste:
 
@@ -104,11 +94,7 @@ nvm use
    npm run db:migrate:test
    ```
 
-8. Pornește aplicația:
-
-   ```bash
-   npm run dev
-   ```
+8. Pornește aplicația din terminalul configurat pentru baza `p25_demo_stage5`.
 
 Deschide [http://localhost:3000](http://localhost:3000).
 
@@ -132,10 +118,10 @@ Rulează typecheck, lint și build-ul Webpack secvențial, ca să nu concureze a
 npm run typecheck
 npm run lint
 npm run build
-npm test
+npm test -- tests/unit
 ```
 
-Testele PostgreSQL rulează cu `npm run test:db` numai după `npm run db:migrate:test`. Runner-ul și fiecare suită refuză endpoint-uri diferite de `p25_test` și verifică rolul neprivilegiat înainte de scrieri. Nu utilizați `DATABASE_URL` pentru teste. Migrarea inițială definește identități și roluri scoped la mediu, apartamente, membri, atribuiri istorice, conturi, extrase, tranzacții și obligații. Cheile externe compuse resping relațiile DEMO/REAL încrucișate; unicitatea obligațiilor pentru aceeași perioadă rămâne deschisă în Q-013. Modulele de import, reconciliere, cheltuieli și furnizori, penalități, alocări și rapoarte sunt scope aprobat pentru etapele următoare, nu funcționalități existente.
+Testele PostgreSQL rulează cu `npm run test:db` numai după `npm run db:migrate:test`. Runner-ul și fiecare suită refuză endpoint-uri diferite de `p25_test` și verifică rolul neprivilegiat înainte de scrieri. Nu utilizați `DATABASE_URL` pentru teste. Migrarea inițială definește identități și roluri scoped la mediu, apartamente, membri, atribuiri istorice, conturi, extrase, tranzacții și obligații. Cheile externe compuse resping relațiile DEMO/REAL încrucișate; unicitatea obligațiilor pentru aceeași perioadă rămâne deschisă în Q-013. Etapa 5 adaugă evidența importului și descrierea tranzacției. Reconcilierea, cheltuielile, penalitățile, alocările și rapoartele urmează în etape ulterioare.
 
 Versiunile locale verificate la baseline: Node.js `24.22.3`, npm `11.19.1`, Prisma `7.10.0`, Next.js `16.4.6`, TypeScript `5.9.3`. Build-ul de producție folosește Webpack prin `npm run build`; TypeScript nu este dezactivat.
 

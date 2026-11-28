@@ -2,7 +2,7 @@
 
 Aceste fișiere sunt create exclusiv pentru demonstrație. Nu reproduc extrase reale și nu sunt asociate unei bănci. Toate descrierile, referințele, datele și sumele sunt fictive.
 
-Fișierele sunt exemple de două structuri diferite, nu parser-e și nu date de intrare pentru aplicație în Build 2. Nu sunt încărcate, citite sau importate de dashboard. Parser-ele și importul sunt planificate pentru etapa 5 din planul P25.
+Fișierele sunt exemple de două structuri diferite, nu parser-e și nu date de intrare pentru aplicație în Build 2. Nu sunt încărcate, citite sau importate de dashboard. Importul Etapei 5 folosește documentele Excel și PDF descrise în [ghidul DEMO](STAGE5-IMPORT.md).
 
 ## Format A — CSV cu separator punct și virgulă
 

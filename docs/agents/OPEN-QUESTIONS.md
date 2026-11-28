@@ -98,6 +98,7 @@
 - **Blocks:** Alegerea cheilor unice pentru fișiere și tranzacții, comportamentul la reimport, coliziunile fingerprint și cazurile în care două tranzacții identice sunt legitime.
 - **Who answers:** User, după examinarea formatelor reale și a unui exemplu anonimizat
 - **Options, impact, information needed:** Vezi rândul Q-012 din `docs/contracts/P25-FINANCIAL-CONTRACTS.md`.
+- **Limită aprobată pentru DEMO:** D-012 fixează SHA-256 și unicitatea pe lună pentru fiecare listă, extras al contului asociației sau justificativ al apartamentului. Cazurile reale rămân deschise.
 
 ## Q-013 · Granularitatea obligațiilor lunare și legătura membru-apartament
 - **Status:** open

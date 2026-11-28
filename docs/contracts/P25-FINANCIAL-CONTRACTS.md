@@ -94,15 +94,15 @@ Acestea sunt reguli de lucru pentru revizuire. Marcajul „propus” nu reprezin
 
 ## 4. Potrivirea cu schema actuală
 
-Schema de mai jos este observată în `prisma/schema.prisma` și migrarea inițială. Această analiză nu o schimbă.
+Tabelul descrie schema Prisma și migrările aplicabile până la Etapa 5. Importul implementat este limitat la setul didactic din D-012.
 
 | Domeniu/contract | Ce există | Lacună față de contract |
 |---|---|---|
 | Asociație/profil | Niciun model de profil; D-009 definește instalarea unică | Sursa și câmpurile profilului lipsesc (Q-016). Nu este necesar `tenantId`. |
 | Apartamente/membri | `Apartment`, `Member`, `ApartmentAssignment`; mediu și date de început/sfârșit; FK-urile compuse blochează relații încrucișate | Fără tipul relației, contactele, unicitate/overlap sau responsabil lunar; intervalele sunt `validTo > validFrom` dar capătul nu este definit (Q-011/Q-013/Q-017). |
-| Obligații/liste | `Obligation` are apartament, interval și `amountMinor BIGINT` | Fără scadență, tip/sursă, unicitate pe perioadă, generare/versiune/listă, status ori legături de alocare. Nu se poate calcula soldul restant. |
+| Obligații/liste | `Obligation` are apartament, interval și `amountMinor BIGINT`. O listă didactică confirmată creează o obligație pe apartament, cu unicitate la nivelul documentului lunar. | Rămân deschise generalizarea granularității, scadențele, versiunile de liste și legăturile pentru alocări și soldul restant. |
 | Furnizori/facturi/cheltuieli | Nu există entități | Lipsesc furnizori, facturi, categorii, documente, plăți, solduri, corecții și legături bancare (Q-015). |
-| Bancă/import | `BankAccount`, `Statement`, `Transaction`; cont și extras scoped pe mediu, solduri opționale, tranzacție cu `amountMinor BIGINT` | Lipsesc format/parser, import batch, checksum/ID extern/dedup key, direction/currency/descriere și status. Semnul și câmpurile reale sunt Q-004/Q-012. |
+| Bancă/import | `BankAccount`, `Statement`, `Transaction` și `ImportDocument` sunt limitate pe mediu. Importul didactic salvează soldurile, suma cu semn, descrierea și înregistrarea unică a documentului. PDF-urile locatarilor se păstrează ca justificative. | Formatele, identificatorii și politica generală de deduplicare pentru extrase reale rămân deschise (Q-004/Q-012). |
 | Alocări/plăți | Niciun model de alocare sau plată | Lipsesc legăturile tranzacție–obligație, plăți către furnizori–facturi, limitarea sumei, soldul nealocat și auditul corecțiilor (Q-008/Q-015). |
 | Potriviri | Niciun model de sugestie/decizie | Lipsesc scorul, explicația, deciziile revizuibile și pragul (D-004/Q-009). |
 | Penalități | Niciun model | Lipsesc versiunea regulii, evaluarea, baza/suma, auditul și legătura la corecții (D-005/Q-005–Q-007/Q-014). |

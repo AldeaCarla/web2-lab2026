@@ -6,7 +6,6 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-
 - D-001 · Stack-ul aplicației
 - D-002 · Precizia sumelor monetare
 - D-003 · Importuri idempotente și parsere separate
@@ -18,6 +17,7 @@
 - D-009 · O singură asociație per instalare
 - D-010 · Fără contabilizarea dublă a plăților către furnizori
 - D-011 · Sesiune persistentă cu limita tehnică de 400 de zile
+- D-012 · Import didactic Bloc A
 
 ---
 
@@ -86,3 +86,9 @@
 - **Rule:** Sesiunea Better Auth este persistentă, fără expirare obișnuită după 12 ore, și are durata maximă tehnică de 400 de zile. Sesiunea poate expira înainte ca utilizatorul să se delogheze manual.
 - **Why:** Better Auth limitează durata cookie-ului persistent la 400 de zile; utilizatorul a aprobat explicit acceptarea acestei limite.
 - **Evidence:** Aprobarea explicită a utilizatorului pentru închiderea Etapei 4, 2026-11-26; implementarea `session.expiresIn` este 400 de zile.
+
+## D-012 · Import didactic Bloc A
+- **Status:** approved
+- **Rule:** Etapa 5 este limitată la DEMO, Blocul A, apartamentele 1–19 și lunile ianuarie–martie 2026. Administratorul și casierul încarcă, previzualizează, validează și confirmă liste Excel și extrase PDF în structurile didactice aprobate. Listele furnizează o obligație lunară per apartament, numai extrasele asociației furnizează tranzacții, iar extrasele locatarilor se păstrează ca justificative. Duplicatele sunt respinse după SHA-256 și după tip, obiect și lună în mediul activ. Configurarea locală folosește o bază DEMO nouă și păstrează baza anterioară și serviciul separat p25_test. OCR, alte formate bancare și gestionarea contractelor și facturilor furnizorilor sunt în afara Etapei 5.
+- **Why:** Tema universitară poate demonstra complet importul și soldurile, cu un set controlat de documente și fără dublarea încasărilor.
+- **Evidence:** Deciziile utilizatorului pentru Etapa 5 și aprobarea verificării celor 12 documente și a metodei minimale de import, 2026-11-28.

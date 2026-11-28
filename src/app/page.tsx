@@ -4,6 +4,7 @@ import {
   getDemoDashboardSummary,
 } from "../lib/demo-dashboard-data";
 import { requireEnvironmentAccess } from "../lib/authz";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignOutButton } from "./sign-out-button";
 import { getAccountsForAdministrator } from "../lib/account-queries";
@@ -32,7 +33,7 @@ function DashboardFrame({ children }: { children: React.ReactNode }) {
           <a aria-current="page" className="rounded-xl bg-blue-50 px-4 py-3 font-semibold text-blue-800" href="#dashboard">
             Dashboard
           </a>
-          <span className="rounded-xl px-4 py-3 text-slate-500">Extrase bancare</span>
+          <Link className="rounded-xl px-4 py-3 text-slate-700 hover:bg-slate-100" href="/importuri">Import documente</Link>
           <span className="rounded-xl px-4 py-3 text-slate-500">Potriviri</span>
           <span className="rounded-xl px-4 py-3 text-slate-500">Obligații</span>
           <span className="rounded-xl px-4 py-3 text-slate-500">Apartamente</span>
@@ -102,7 +103,7 @@ export default async function Home() {
             </p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Sumar DEMO</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-              Valorile de mai jos sunt agregate din înregistrările DEMO din baza de date. Fișierele CSV și JSON demonstrative nu au fost importate.
+              Valorile de mai jos sunt agregate din înregistrările DEMO din baza de date.
             </p>
           </div>
           <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
@@ -114,7 +115,7 @@ export default async function Home() {
 
         {isEmpty ? (
           <section className="rounded-2xl border border-slate-200 bg-white p-6 text-sm leading-6 text-slate-600">
-            Nu există încă apartamente sau obligații DEMO în baza de date. Rulează seed-ul DEMO pentru datele demonstrative aprobate.
+            Nu există încă apartamente DEMO. Pregătește Blocul A folosind seed-ul Etapei 5.
           </section>
         ) : null}
 
@@ -154,20 +155,18 @@ export default async function Home() {
           </section>
 
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-lg font-semibold text-slate-950">Extrase și potriviri</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Fișierele fictive CSV și JSON sunt exemple documentate. Importul și parsarea lor nu fac parte din Build 2.
-            </p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl bg-slate-50 p-4">
-                <p className="text-sm font-semibold text-slate-800">Tranzacții potrivite</p>
-                <p className="mt-2 text-sm text-slate-600">Nu sunt disponibile: potrivirile nu sunt implementate.</p>
-              </div>
-              <div className="rounded-xl bg-slate-50 p-4">
-                <p className="text-sm font-semibold text-slate-800">De verificat</p>
-                <p className="mt-2 text-sm text-slate-600">Nu sunt disponibile: fluxul de import nu este implementat.</p>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold text-slate-950">Importuri Bloc A</h2>
+              <Link className="text-sm font-semibold text-blue-800 underline" href="/importuri">Import documente</Link>
             </div>
+            <dl className="mt-4 grid gap-3 text-sm">
+              <div className="flex justify-between gap-2"><dt>Documente justificative</dt><dd>{summary.evidenceCount}</dd></div>
+              <div className="flex justify-between gap-2"><dt>Încasări totale</dt><dd>{formatMinorAsRon(summary.creditsMinor)}</dd></div>
+              <div className="flex justify-between gap-2">
+                <dt>Ultimul sold final importat</dt>
+                <dd>{summary.closingBalanceMinor === null ? "—" : formatMinorAsRon(summary.closingBalanceMinor)}</dd>
+              </div>
+            </dl>
           </section>
         </div>
 

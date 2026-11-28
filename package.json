@@ -14,7 +14,8 @@
     "db:seed:demo": "node prisma/seed-demo.mjs",
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",
-    "db:migrate:deploy": "prisma migrate deploy"
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:seed:demo-stage5": "node prisma/seed-demo-stage5.mjs"
   },
   "dependencies": {
     "@better-auth/prisma-adapter": "^1.7.28",
@@ -22,7 +23,10 @@
     "@prisma/client": "7.10.0",
     "better-auth": "^1.7.28",
     "dotenv": "^17.2.3",
+    "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.3",
     "next": "16.4.6",
+    "pdfjs-dist": "^6.5.438",
     "pg": "^8.16.3",
     "react": "19.3.0",
     "react-dom": "19.3.0"

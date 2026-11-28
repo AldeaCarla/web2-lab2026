@@ -31,3 +31,6 @@ next-env.d.ts
 *.pem
 .vscode/*
 !.vscode/extensions.json
+
+# Windows download metadata
+*:Zone.Identifier

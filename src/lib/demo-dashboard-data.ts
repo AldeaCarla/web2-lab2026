@@ -1,7 +1,10 @@
 import { prisma } from "./prisma";
+import { importEnvironment, stage5BankLabel } from "./imports/scope.mjs";
 
 export async function getDemoDashboardSummary() {
-  const [apartmentCount, obligationTotals, obligationsByPeriod, statementCount, transactionCount] =
+  const stage5Statements = { environment: importEnvironment, bankAccount: { label: stage5BankLabel } };
+  const [apartmentCount, obligationTotals, obligationsByPeriod, statementCount, transactionCount,
+    evidenceCount, credits, latestStatement] =
     await Promise.all([
       prisma.apartment.count({ where: { environment: "DEMO" } }),
       prisma.obligation.aggregate({
@@ -18,6 +21,16 @@ export async function getDemoDashboardSummary() {
       }),
       prisma.statement.count({ where: { environment: "DEMO" } }),
       prisma.transaction.count({ where: { environment: "DEMO" } }),
+      prisma.importDocument.count({ where: { environment: importEnvironment, kind: "RESIDENT" } }),
+      prisma.transaction.aggregate({
+        where: { environment: importEnvironment, statement: stage5Statements, amountMinor: { gt: BigInt(0) } },
+        _sum: { amountMinor: true },
+      }),
+      prisma.statement.findFirst({
+        where: stage5Statements,
+        orderBy: { periodEnd: "desc" },
+        select: { closingBalanceMinor: true },
+      }),
     ]);
 
   return {
@@ -32,6 +45,9 @@ export async function getDemoDashboardSummary() {
     })),
     statementCount,
     transactionCount,
+    evidenceCount,
+    creditsMinor: credits._sum.amountMinor ?? BigInt(0),
+    closingBalanceMinor: latestStatement?.closingBalanceMinor ?? null,
   };
 }
 

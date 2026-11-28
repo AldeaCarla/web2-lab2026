@@ -7,6 +7,7 @@
 ## Index
 - PATTERN-001 · Seed DEMO repetabil fără suprascriere · candidate
 - PATTERN-002 · Preflight fail-closed pentru testele PostgreSQL · candidate
+- PATTERN-003 · Confirmare legată de fișierul previzualizat · candidate
 
 ---
 
@@ -19,3 +20,8 @@
 - **Status:** candidate
 - **How:** Testele de integrare folosesc endpoint, bază și rol explicit dedicate; verifică identitatea sesiunii și lipsa accesului la alte baze înaintea oricărei scrieri.
 - **Example:** `tests/db/test-database.mjs` și `scripts/run-db-tests.mjs`.
+
+## PATTERN-003 · Confirmare legată de fișierul previzualizat
+- **Status:** candidate
+- **How:** Pentru importuri mici, previzualizarea returnează o semnătură cu termen scurt, legată de utilizator, mediu și hash-ul documentului. Confirmarea retrimite fișierul și repetă validarea înaintea scrierii tranzacționale.
+- **Example:** `src/app/api/imports/route.ts`.

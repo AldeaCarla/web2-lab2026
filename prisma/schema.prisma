@@ -209,6 +209,7 @@ model Transaction {
   environment Environment
   statementId String   @db.Uuid
   bookedAt    DateTime @db.Timestamptz(6)
+  description String?
   amountMinor BigInt
   createdAt   DateTime @default(now()) @db.Timestamptz(6)
 
@@ -231,4 +232,26 @@ model Obligation {
 
   @@id([id, environment])
   @@index([environment, apartmentId, periodStart])
+}
+
+model ImportDocument {
+  id          String             @default(uuid()) @db.Uuid
+  environment Environment
+  kind        ImportDocumentKind
+  scope       String
+  periodStart DateTime           @db.Date
+  sha256      String             @db.Char(64)
+  filename    String
+  fileBytes   Bytes?
+  createdAt   DateTime           @default(now()) @db.Timestamptz(6)
+
+  @@id([id, environment])
+  @@unique([environment, sha256])
+  @@unique([environment, kind, scope, periodStart])
+}
+
+enum ImportDocumentKind {
+  MAINTENANCE
+  ASSOCIATION
+  RESIDENT
 }
