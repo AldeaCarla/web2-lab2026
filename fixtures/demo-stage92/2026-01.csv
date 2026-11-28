@@ -1,0 +1,7 @@
+Tip,Data,Cont,Moneda,Suma,Referinta,Descriere,Sold,Platitor,IBAN
+OPEN,2026-01-01,P25-DEMO-CSV,RON,,,,1000.00,,
+TX,2026-01-08,P25-DEMO-CSV,RON,120.00,CH-A,"Chiriaș A, plata parțială",1120.00,Plătitor sintetic A,RO49ZZZZ0000000000000001
+TX,2026-01-21,P25-DEMO-CSV,RON,180.00,,"Avans pentru apartamentul sintetizat ""B""",1300.00,Plătitor sintetic B,RO49ZZZZ0000000000000001
+TX,2026-01-25,P25-DEMO-CSV,RON,-50.00,UTIL,"Serviciu sintetic
+Linie de referință",1250.00,,
+CLOSE,2026-01-31,P25-DEMO-CSV,RON,,,,1250.00,,

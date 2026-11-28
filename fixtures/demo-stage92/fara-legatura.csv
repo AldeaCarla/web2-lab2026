@@ -1,0 +1,7 @@
+Tip,Data,Cont,Moneda,Suma,Referinta,Descriere,Sold,Platitor,IBAN
+OPEN,2026-01-20,P25-DEMO-CSV,RON,,,,,,
+TX,2026-01-21,P25-DEMO-CSV,RON,180.00,,"Avans pentru apartamentul sintetizat ""B""",1300.00,Plătitor sintetic B,RO49ZZZZ0000000000000001
+TX,2026-01-25,P25-DEMO-CSV,RON,-50.00,UTIL,"Serviciu sintetic
+Linie de referință",1250.00,,
+TX,2026-02-03,P25-DEMO-CSV,RON,230.00,FEB+MAR,Plată declarată pentru mai multe luni,1480.00,Plătitor sintetic C,RO49ZZZZ0000000000000001
+CLOSE,2026-02-10,P25-DEMO-CSV,RON,,,,1480.00,,

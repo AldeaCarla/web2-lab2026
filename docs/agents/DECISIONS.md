@@ -23,6 +23,7 @@
 - D-015 · Rapoarte și export PDF la cerere
 - D-016 · Portal de membru REAL și audit pe domenii
 - D-017 · Identitate vizuală comună și dashboard DEMO
+- D-018 · Formate bancare sintetice și deduplicare pe cont
 
 ---
 
@@ -129,3 +130,9 @@
 - **Rule:** Etapa 9.1 folosește paleta verde pădure, crem, alb, auriu discret și salvie, Inter local, pictograme SVG inline și componente Tailwind comune. Navigarea respectă rolul și mediul autorizat. Dashboardul principal rămâne exclusiv DEMO. Filtrul lunar schimbă cardurile și graficul obligațiilor, iar graficul comparativ păstrează toate lunile și evidențiază selecția. Cardul se numește Principal rămas de plată. Antetul REAL folosește denumirea configurată sau P25. Portalul afișează sumarul din datele deja autorizate prin D-016. Rapoartele PDF urmează D-015.
 - **Why:** Unifică interfața și face situația financiară mai ușor de citit, cu aceleași permisiuni și calcule.
 - **Evidence:** Aprobarea explicită a direcției vizuale, a soluțiilor tehnice și a celor trei reguli de dashboard pentru Etapa 9.1. Utilizatorul a confirmat ulterior validarea vizuală și manuală a implementării.
+
+## D-018 · Formate bancare sintetice și deduplicare pe cont
+- **Status:** approved
+- **Rule:** Formatele sintetice P25 CSV și XLSX au parsere separate, un singur cont RON per document și previzualizare fără scrieri. Activarea inițială este limitată la domeniul logic DEMO în p25_test. SHA-256 deduplică documentele, ID-ul stabil deduplică tranzacțiile în cont, iar amprenta identifică doar candidați pentru confirmare manuală. Aparițiile se leagă unu-la-unu de tranzacțiile canonice. Importul concurent se serializează pe cont, cu revalidare și audit atomic. Suprapunerile verificate pot adăuga doar zile neacoperite, iar soldurile derivate se marchează distinct. Diferențele constatate blochează importul, soldurile lipsă disjuncte și golurile rămân neconfirmate. Istoricul, importurile Bloc A și regulile REAL se păstrează.
+- **Why:** Demonstrează importul reproductibil și conservarea soldurilor fără a pretinde compatibilitate cu extrase autentice.
+- **Evidence:** Aprobarea explicită a celor patru decizii tehnice și a condițiilor de implementare pentru Etapa 9.2.

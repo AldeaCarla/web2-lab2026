@@ -1,3 +1,5 @@
+import { handleBankImport } from "../../../lib/imports/bank/http";
+import { BankPreviewStale } from "../../../lib/imports/bank/store";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { getAuthorizedContext } from "../../../lib/authz";
 import { formatMinorAsRon } from "../../../lib/demo-dashboard-data";
@@ -32,7 +34,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Importul este permis administratorului și casierului DEMO." }, { status: 403 });
   }
   const size = Number(request.headers.get("content-length"));
-  if (!Number.isSafeInteger(size) || size <= 0 || size > maxDocumentBytes + 8192) {
+  if (!Number.isSafeInteger(size) || size <= 0 || size > maxDocumentBytes + 128 * 1024) {
     return Response.json({ error: "Fișierul trebuie să aibă cel mult 1 MiB." }, { status: 413 });
   }
   let form: FormData;
@@ -43,12 +45,21 @@ export async function POST(request: Request) {
   }
   const file = form.get("file");
   const phase = form.get("phase");
-  if (!(file instanceof File) || !file.name || file.name.length > 255 || (phase !== "preview" && phase !== "confirm")) {
+  if (!(file instanceof File) || !file.name || file.name.length > 255 || file.size > maxDocumentBytes || (phase !== "preview" && phase !== "confirm")) {
     return Response.json({ error: "Alege un document și o operație validă." }, { status: 400 });
   }
 
   try {
     const bytes = Buffer.from(await file.arrayBuffer());
+    const format = form.get("format");
+    if (format === "csv" || format === "xlsx") {
+      return await handleBankImport(context.user.id, phase, { format, name: file.name, bytes }, form);
+    }
+    if ((format !== null && format !== "legacy" && format !== "pdf" && format !== "maintenance") ||
+        (format === "pdf" && !/\.pdf$/i.test(file.name)) ||
+        (format === "maintenance" && !/\.xlsx$/i.test(file.name))) {
+      throw new ImportValidationError("Extensia nu corespunde formatului selectat.");
+    }
     const document = await parseDocument(file.name, bytes);
     const upload = { name: file.name, bytes, document };
     const { sha256 } = importIdentity(upload);
@@ -85,6 +96,6 @@ export async function POST(request: Request) {
   } catch (error) {
     const message = error instanceof ImportValidationError
       ? error.message : "Documentul nu a putut fi prelucrat. Verifică fișierul și încearcă din nou.";
-    return Response.json({ error: message }, { status: 400 });
+    return Response.json({ error: message }, { status: error instanceof BankPreviewStale ? 409 : 400 });
   }
 }

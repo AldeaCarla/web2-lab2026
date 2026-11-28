@@ -38,7 +38,7 @@ async function lockObligation(db: Prisma.TransactionClient, environment: AppEnvi
 export async function getReconciliationData(environment: AppEnvironment) {
   const [rows, obligations] = await Promise.all([
     prisma.transaction.findMany({
-      where: { environment },
+      where: { environment, ...(environment === "DEMO" ? { statement: { bankImportId: null } } : {}) },
       include: rowRelations,
       orderBy: [{ bookedAt: "asc" }, { id: "asc" }],
     }),
@@ -57,7 +57,7 @@ export async function runAutomaticReconciliation(environment: AppEnvironment, ac
   if (month && !range) throw new ReconciliationError("Luna extrasului este invalidă.");
   return prisma.$transaction(async (db) => {
     const transactions = await db.transaction.findMany({
-      where: { environment, statement: { environment, periodStart: range }, amountMinor: { gt: zero }, reconciliation: null },
+      where: { environment, statement: { environment, periodStart: range, bankImportId: null }, amountMinor: { gt: zero }, reconciliation: null },
       include: rowRelations,
     });
     const obligations = await db.obligation.findMany({
@@ -96,12 +96,12 @@ export async function saveManualReconciliation(environment: AppEnvironment, tran
     await prisma.$transaction(async (db) => {
       await lockObligation(db, environment, obligationId);
       const transaction = await db.transaction.findUnique({
-        where: { id_environment: { id: transactionId, environment } }, include: { reconciliation: true },
+        where: { id_environment: { id: transactionId, environment } }, include: { reconciliation: true, statement: { select: { bankImportId: true } } },
       });
       const obligation = await db.obligation.findUnique({
         where: { id_environment: { id: obligationId, environment } }, include: obligationRelations,
       });
-      if (!transaction || !obligation || transaction.amountMinor <= zero) {
+      if (!transaction || transaction.statement.bankImportId !== null || !obligation || transaction.amountMinor <= zero) {
         throw new ReconciliationError("Asocierea este disponibilă doar pentru o încasare și o obligație din mediul activ.");
       }
       if (transaction.reconciliation) throw new ReconciliationError("Tranzacția este deja asociată.");

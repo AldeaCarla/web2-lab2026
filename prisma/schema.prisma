@@ -202,10 +202,13 @@ model BankAccount {
   label       String
   createdAt   DateTime @default(now()) @db.Timestamptz(6)
 
+  importAccountCode String?
   statements Statement[]
+  bankImports BankImport[]
 
   @@id([id, environment])
   @@index([environment, label])
+  @@unique([environment, importAccountCode])
 }
 
 model Statement {
@@ -216,12 +219,17 @@ model Statement {
   periodEnd           DateTime @db.Date
   openingBalanceMinor BigInt?
   closingBalanceMinor BigInt?
+  openingBalanceSource String?
+  closingBalanceSource String?
+  bankImportId        String? @db.Uuid
   createdAt           DateTime @default(now()) @db.Timestamptz(6)
 
   bankAccount BankAccount @relation(fields: [bankAccountId, environment], references: [id, environment], onDelete: Restrict)
   transactions Transaction[]
+  bankImport BankImport? @relation(fields: [bankImportId, environment, bankAccountId], references: [id, environment, bankAccountId], onDelete: Restrict)
 
   @@id([id, environment])
+  @@unique([id, environment, bankAccountId])
   @@index([environment, bankAccountId, periodStart])
 }
 
@@ -232,12 +240,22 @@ model Transaction {
   bookedAt    DateTime @db.Timestamptz(6)
   description String?
   amountMinor BigInt
+  bankAccountId String? @db.Uuid
+  bankIdNamespace String?
+  bankTransactionId String?
+  reference String?
+  fingerprint String? @db.Char(64)
+  payerName String?
+  payerIban String?
   createdAt   DateTime @default(now()) @db.Timestamptz(6)
 
   statement Statement @relation(fields: [statementId, environment], references: [id, environment], onDelete: Restrict)
   reconciliation Reconciliation?
+  bankOccurrences BankImportRow[]
 
   @@id([id, environment])
+  @@unique([id, environment, statementId])
+  @@unique([environment, bankAccountId, bankIdNamespace, bankTransactionId], map: "Transaction_bank_identity_key")
   @@index([environment, statementId, bookedAt])
 }
 
@@ -270,14 +288,52 @@ model ImportDocument {
   createdAt   DateTime           @default(now()) @db.Timestamptz(6)
 
   @@id([id, environment])
+  bankImport BankImport?
+
   @@unique([environment, sha256])
-  @@unique([environment, kind, scope, periodStart])
+  // Legacy scope uniqueness is enforced by the partial index in the Stage 9.2 migration.
 }
 
 enum ImportDocumentKind {
   MAINTENANCE
   ASSOCIATION
   RESIDENT
+  BANK_STATEMENT
+}
+
+model BankImport {
+  id                    String      @db.Uuid
+  environment           Environment
+  bankAccountId         String      @db.Uuid
+  format                String
+  currency              String
+  periodEnd             DateTime    @db.Date
+  openingBalanceMinor   BigInt?
+  closingBalanceMinor   BigInt?
+  confirmed             Boolean
+  document              ImportDocument @relation(fields: [id, environment], references: [id, environment], onDelete: Restrict)
+  account               BankAccount @relation(fields: [bankAccountId, environment], references: [id, environment], onDelete: Restrict)
+  segments              Statement[]
+  rows                  BankImportRow[]
+
+  @@id([id, environment])
+  @@unique([id, environment, bankAccountId])
+}
+
+model BankImportRow {
+  importId       String      @db.Uuid
+  environment    Environment
+  position       Int
+  transactionId  String      @db.Uuid
+  bankAccountId  String      @db.Uuid
+  statementId    String      @db.Uuid
+  decision       String
+  bankImport     BankImport   @relation(fields: [importId, environment], references: [id, environment], onDelete: Restrict)
+  transaction    Transaction  @relation(fields: [transactionId, environment], references: [id, environment], onDelete: Restrict)
+
+  @@id([importId, environment, position])
+  @@unique([importId, environment, transactionId])
+  @@index([transactionId, environment])
 }
 
 model Reconciliation {

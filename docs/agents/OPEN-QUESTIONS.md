@@ -49,6 +49,7 @@
 - **Blocks:** Alegerea parserelor, semnul/direcția tranzacției, identificatorii stabili, deduplicarea și validarea soldurilor reale.
 - **Who answers:** User
 - **Options, impact, information needed:** Vezi rândul Q-004 din `docs/contracts/P25-FINANCIAL-CONTRACTS.md`.
+- **Stadiu:** solicitările de extrase autentice au fost refuzate. Profilurile sintetice D-018 au validare tehnică, iar compatibilitatea cu băncile și validarea de către o asociație reală rămân deschise.
 
 ## Q-005 · Regulile aplicabile din statut
 - **Status:** open
@@ -101,7 +102,7 @@
 - **Blocks:** Alegerea cheilor unice pentru fișiere și tranzacții, comportamentul la reimport, coliziunile fingerprint și cazurile în care două tranzacții identice sunt legitime.
 - **Who answers:** User, după examinarea formatelor reale și a unui exemplu anonimizat
 - **Options, impact, information needed:** Vezi rândul Q-012 din `docs/contracts/P25-FINANCIAL-CONTRACTS.md`.
-- **Limită aprobată pentru DEMO:** D-012 fixează SHA-256 și unicitatea pe lună pentru fiecare listă, extras al contului asociației sau justificativ al apartamentului. Cazurile reale rămân deschise.
+- **Limită aprobată pentru DEMO:** D-012 fixează SHA-256 și unicitatea pe lună pentru fiecare listă, extras al contului asociației sau justificativ al apartamentului. D-018 aprobă suplimentar deduplicarea pe cont pentru profilurile sintetice. Cazurile reale rămân deschise.
 
 ## Q-013 · Granularitatea obligațiilor lunare și legătura membru-apartament
 - **Status:** open

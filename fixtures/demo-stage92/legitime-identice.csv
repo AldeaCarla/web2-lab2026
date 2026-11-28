@@ -1,0 +1,5 @@
+Tip,Data,Cont,Moneda,Suma,Referinta,Descriere,Sold,Platitor,IBAN
+OPEN,2026-05-01,P25-DEMO-CSV,RON,,,,1600.00,,
+TX,2026-05-02,P25-DEMO-CSV,RON,50.00,,Plată legitimă,,Plătitor sintetic B,RO49ZZZZ0000000000000001
+TX,2026-05-02,P25-DEMO-CSV,RON,50.00,,Plată legitimă,,Plătitor sintetic B,RO49ZZZZ0000000000000001
+CLOSE,2026-05-31,P25-DEMO-CSV,RON,,,,1700.00,,

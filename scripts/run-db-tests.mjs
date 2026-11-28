@@ -9,7 +9,8 @@ await pool.end();
 const vitestCli = fileURLToPath(new URL("../node_modules/vitest/vitest.mjs", import.meta.url));
 const child = spawn(
   process.execPath,
-  [vitestCli, "run", "tests/db"],
+  // The suites share one isolated database and manage their own fixtures.
+  [vitestCli, "run", "tests/db", "--no-file-parallelism"],
   {
     stdio: "inherit",
     env: {

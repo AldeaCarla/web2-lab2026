@@ -18,7 +18,7 @@ export async function getFinances(environment: AppEnvironment, asOf = new Date()
       orderBy: [{ periodStart: "asc" }, { apartment: { label: "asc" } }],
     }),
     prisma.transaction.findMany({
-      where: { environment, amountMinor: { lt: zero } },
+      where: { environment, amountMinor: { lt: zero }, ...(environment === "DEMO" ? { statement: { bankImportId: null } } : {}) },
       select: { amountMinor: true, bookedAt: true, description: true },
     }),
     environment === "DEMO" ? prisma.penaltySetting.findUnique({ where: { environment } }) : null,

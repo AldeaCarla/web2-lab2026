@@ -207,6 +207,17 @@ it("raportează rulajele DEMO confirmate din extrasele importate", async () => {
   expect(finances.tables[0].rows).toEqual(reconciliation.tables[0].rows.slice(0, -1));
   expect(finances.tables[1].rows).toContainEqual(["Comisioane bancare", "30,00 RON"]);
   expect(finances.tables[1].rows).toContainEqual(["Total ieșiri", "28.143,90 RON"]);
+  const { getDemoDashboardMetrics } = await import("../../src/lib/demo-dashboard-data");
+  const dashboard = await getDemoDashboardMetrics("toate", date);
+  expect(dashboard.bank).toMatchObject({ credits: 2811390n, debits: 2814390n, closing: 497000n, confirmed: true });
+  expect(dashboard.counts[0]).toBe(57);
+  // The isolated database can contain unrelated teaching obligations. The Bloc A list remains fully paid.
+  const settled = await prisma.obligation.findMany({
+    where: { environment: "DEMO", apartment: { label: { startsWith: "Bloc A · Ap." } } },
+    include: { reconciliations: { include: { transaction: true } } },
+  });
+  expect(settled.reduce((sum, obligation) => sum + obligation.amountMinor -
+    obligation.reconciliations.reduce((paid, association) => paid + association.transaction.amountMinor, 0n), 0n)).toBe(0n);
   const { document: february } = await report("financiar", "2026-02");
   expect(february.tables[0].rows).toContainEqual(["Sold final din extras", "4.980,00 RON"]);
   expect(february.tables[0].rows).toContainEqual(["Tranzacții", "25 · 19 încasări · 6 ieșiri"]);

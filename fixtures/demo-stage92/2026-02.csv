@@ -1,0 +1,5 @@
+Tip,Data,Cont,Moneda,Suma,Referinta,Descriere,Sold,Platitor,IBAN
+OPEN,2026-02-01,P25-DEMO-CSV,RON,,,,1250.00,,
+TX,2026-02-03,P25-DEMO-CSV,RON,230.00,FEB+MAR,Plată declarată pentru mai multe luni,1480.00,Plătitor sintetic C,RO49ZZZZ0000000000000001
+TX,2026-02-19,P25-DEMO-CSV,RON,-80.00,CHELT-2,Cheltuială sintetică,1400.00,,
+CLOSE,2026-02-28,P25-DEMO-CSV,RON,,,,1400.00,,

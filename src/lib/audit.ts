@@ -10,6 +10,7 @@ const actions = {
   "member.unlinked": ["Acces membru revocat", ["memberId"]],
   "assignment.ended": ["Atribuire încheiată", ["memberId", "assignmentId", "validTo"]],
   "import.confirmed": ["Import confirmat", ["documentId", "kind", "period"]],
+  "import.banking.confirmed": ["Extras bancar P25 importat", ["documentId", "bankAccountId", "format", "start", "end", "identified", "new", "duplicate", "uncertain", "confirmed", "segments", "manual"]],
   "reconciliation.automatic": ["Reconciliere automată", ["month", "count"]],
   "reconciliation.manual": ["Reconciliere manuală", ["reconciliationId", "transactionId", "obligationId"]],
   "reconciliation.cancelled": ["Reconciliere anulată", ["reconciliationId", "transactionId", "obligationId"]],

@@ -1,3 +1,4 @@
+import { bankImportsEnabled } from "../imports/bank/activation";
 import type { AppEnvironment } from "../authz";
 import { formatDemoPeriod, formatMinorAsRon } from "../demo-dashboard-data";
 import { stage5BankLabel } from "../imports/scope.mjs";
@@ -37,7 +38,11 @@ export function reportAssociation(environment: AppEnvironment) {
 export async function loadReport(environment: AppEnvironment, selection: ReportSelection, association: string, asOf = new Date()) {
   const maintenance = selection.kind === "intretinere";
   const range = statementMonth(selection.month);
-  const bankFilter = environment === "DEMO" ? { bankAccount: { label: stage5BankLabel } } : {};
+  const bankFilter = environment === "DEMO" ? {
+    bankAccount: bankImportsEnabled()
+      ? { OR: [{ label: stage5BankLabel }, { importAccountCode: { not: null } }] }
+      : { label: stage5BankLabel },
+  } : {};
   const notes: string[] = [];
   const tables: ReportTable[] = [];
 
@@ -116,6 +121,11 @@ export async function loadReport(environment: AppEnvironment, selection: ReportS
         ["Starea soldului", status],
         ["Tranzacții", `${transactions.length} · ${credits} încasări · ${debits} ieșiri`],
       ];
+      if (account.some(statement => statement.bankImportId !== null)) {
+        const source = (value: string | null) => value === "DECLARED" ? "Declarat" : value === "DERIVED" ? "Derivat exact" : "Indisponibil";
+        rows.push(["Proveniența soldului inițial", source(account[0].openingBalanceSource)]);
+        rows.push(["Proveniența soldului final", source(account.at(-1)!.closingBalanceSource)]);
+      }
       if (selection.kind === "reconciliere") rows.push(["Încasări nereconciliate", String(unreconciled)]);
       tables.push({ title, columns: ["Sumar bancar", "Valoare"], rows });
 
