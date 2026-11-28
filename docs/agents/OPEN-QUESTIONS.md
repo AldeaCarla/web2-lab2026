@@ -61,12 +61,14 @@
 - **Blocks:** Calcularea scadențelor și stabilirea momentului de la care se pot calcula penalități reale.
 - **Who answers:** User
 - **Options, impact, information needed:** Vezi rândul Q-006 din `docs/contracts/P25-FINANCIAL-CONTRACTS.md`.
+- **Limită DEMO:** Scadența explicită și regula fără grație din D-014 sunt didactice. Regulile REAL rămân deschise.
 
 ## Q-007 · Procentul și plafonul penalităților
 - **Status:** open
 - **Blocks:** Configurarea calculului real al penalităților, inclusiv baza de calcul, acumularea și rotunjirea la bani întregi.
 - **Who answers:** User
 - **Options, impact, information needed:** Vezi rândul Q-007 din `docs/contracts/P25-FINANCIAL-CONTRACTS.md`.
+- **Limită DEMO:** Procentul configurat în DEMO servește estimării. Parametrii și plafonul REAL rămân deschiși.
 
 ## Q-008 · Ordinea alocării plăților parțiale
 - **Status:** open
@@ -113,6 +115,7 @@
 - **Blocks:** Stabilirea modului de corectare a unei penalități deja calculată când se schimbă o regulă, o obligație sau datele sursă; istoricul nu trebuie rescris fără urmă.
 - **Who answers:** User, cu administratorul asociației
 - **Options, impact, information needed:** Vezi rândul Q-014 din `docs/contracts/P25-FINANCIAL-CONTRACTS.md`.
+- **Limită DEMO:** D-014 recalculează estimarea DEMO la afișare. Istoricul penalităților înregistrate contabil rămâne deschis.
 
 ## Q-015 · Tratamentul financiar și contabil al cheltuielilor
 - **Status:** open

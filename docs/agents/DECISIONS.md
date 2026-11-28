@@ -19,6 +19,7 @@
 - D-011 · Sesiune persistentă cu limita tehnică de 400 de zile
 - D-012 · Import didactic Bloc A
 - D-013 · Reconciliere exactă între încasare și obligație
+- D-014 · Alocări parțiale, ieșiri bancare și penalități estimate
 
 ---
 
@@ -99,3 +100,10 @@
 - **Rule:** Administratorul și casierul pot reconcilia încasări în mediul autorizat. Fiecare încasare poate fi asociată unei singure obligații de aceeași valoare, iar o obligație poate avea o singură asociere activă. Automatizarea păstrează asocierile confirmate și acceptă doar o potrivire unică în ambele direcții după apartament, lună și sumă. Numai în scenariul Bloc A DEMO, luna extrasului servește drept lună de întreținere. Pentru asocierile automate se păstrează explicația și scorul exact de 100. Debitele sunt neaplicabile, încasările fără asociere sunt nereconciliate, iar cele asociate sunt reconciliate. Asocierea manuală și anularea operează exclusiv asupra legăturii. Documentele și tranzacțiile sursă se păstrează.
 - **Why:** Fluxul poate fi demonstrat cu o regulă transparentă și o singură asociere per obligație, cu revizuire manuală a cazurilor incerte.
 - **Evidence:** Deciziile aprobate pentru Etapa 6 și aprobarea explicită a planului minimal și a lunii extrasului pentru Bloc A DEMO, 2026-11-28.
+- **Aplicare de la Etapa 7:** D-014 înlocuiește unicitatea pe obligație și permite asocierea manuală a încasărilor parțiale. Restul regulilor D-013 continuă să se aplice.
+
+## D-014 · Alocări parțiale, ieșiri bancare și penalități estimate
+- **Status:** approved
+- **Rule:** O obligație poate primi mai multe încasări confirmate, fiecare alocată integral unei singure obligații din același mediu. Alocarea manuală acceptă doar o încasare liberă care încape în principalul rămas. Potrivirea automată D-013 rămâne exactă pentru obligațiile fără alocări. Datoratul, achitatul și principalul rămas se derivă din obligații și asocieri. Cheltuielile identificate se citesc din mișcările bancare și se grupează după lună și categorie, cu fiecare debit numărat o singură dată. Estimarea didactică DEMO folosește o scadență explicită și procentul zilnic configurat de administrator, fără zile de grație. Se însumează soldul principal pe zile, de după scadență până la data de referință inclusiv. O plată reduce soldul pentru zilele care urmează datei bancare. Se rotunjește o singură dată la ban și se afișează separat. Lipsa scadenței sau regulii înseamnă Necalculată. REAL nu moștenește regula didactică.
+- **Why:** Etapa 7 demonstrează plățile parțiale și costurile bancare prin datele existente, cu o estimare ușor de verificat pentru penalități.
+- **Evidence:** Aprobarea explicită a utilizatorului pentru planul minimal, reducerea scopului Etapei 7 și formula didactică, 2026-11-28. D-014 înlocuiește regula D-013 de unicitate pe obligație și egalitatea obligatorie a sumelor la asocierea manuală.

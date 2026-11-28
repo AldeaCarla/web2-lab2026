@@ -21,7 +21,7 @@ type CandidateObligation = Period & {
   id: string;
   amountMinor: bigint;
   apartment: { label: string };
-  reconciliation: { id: string } | null;
+  reconciliations: { id: string }[];
 };
 
 export const monthOf = (date: Date) => date.toISOString().slice(0, 7);
@@ -68,7 +68,7 @@ export function findExactMatches(environment: AppEnvironment, transactions: Cand
 
   return [...transactionsByKey].flatMap(([key, transactions]) => {
     const obligations = obligationsByKey.get(key);
-    if (transactions.length !== 1 || obligations?.length !== 1 || obligations[0].reconciliation) return [];
+    if (transactions.length !== 1 || obligations?.length !== 1 || obligations[0].reconciliations.length) return [];
     return [{
       transactionId: transactions[0].id,
       obligationId: obligations[0].id,

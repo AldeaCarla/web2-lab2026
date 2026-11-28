@@ -226,11 +226,12 @@ model Obligation {
   apartmentId String   @db.Uuid
   periodStart DateTime @db.Date
   periodEnd   DateTime @db.Date
+  dueAt       DateTime? @db.Date
   amountMinor BigInt
   createdAt   DateTime @default(now()) @db.Timestamptz(6)
 
   apartment Apartment @relation(fields: [apartmentId, environment], references: [id, environment], onDelete: Restrict)
-  reconciliation Reconciliation?
+  reconciliations Reconciliation[]
 
   @@id([id, environment])
   @@index([environment, apartmentId, periodStart])
@@ -271,5 +272,11 @@ model Reconciliation {
   obligation  Obligation  @relation(fields: [obligationId, environment], references: [id, environment], onDelete: Restrict)
 
   @@unique([transactionId, environment])
-  @@unique([obligationId, environment])
+  @@index([obligationId, environment])
+}
+
+
+model PenaltySetting {
+  environment      Environment @id
+  dailyBasisPoints Int
 }

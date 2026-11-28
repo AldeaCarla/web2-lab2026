@@ -4,6 +4,8 @@ Etapa 6 asociază o încasare unei singure obligații de aceeași valoare. Tabel
 
 În Bloc A DEMO, descrierea încasării indică apartamentul, iar extrasul lunar indică luna de întreținere. Potrivirea automată acceptă doar perechi unice în ambele direcții, la sumă exactă. Păstrează explicația și scorul 100. În REAL, administratorul și casierul pot confirma sau anula asocieri manuale în mediul autorizat. Un credit fără asociere rămâne **Nereconciliată**. Ieșirile sunt **Neaplicabilă** pentru asocierea cu obligații.
 
+
+În Etapa 7, asocierea manuală acceptă și încasări parțiale. Vezi [ghidul Etapei 7](STAGE7-FINANCES.md).
 ## Verificare manuală pe baza existentă
 
 1. Pornește aplicația cu baza `p25_demo_stage5` și administratorul deja configurat, conform [ghidului Etapei 5](STAGE5-IMPORT.md). Aplică migrarea prin `npm run db:migrate:deploy` cu acel URL activ și regenerează clientul cu `npm run db:generate` dacă migrarea și generarea nu au fost deja făcute.

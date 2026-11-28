@@ -36,7 +36,7 @@ function DashboardFrame({ children }: { children: React.ReactNode }) {
           </a>
           <Link className="rounded-xl px-4 py-3 text-slate-700 hover:bg-slate-100" href="/importuri">Import documente</Link>
           <Link className="rounded-xl px-4 py-3 text-slate-700 hover:bg-slate-100" href="/reconciliere">Reconciliere</Link>
-          <span className="rounded-xl px-4 py-3 text-slate-500">Obligații</span>
+          <Link className="rounded-xl px-4 py-3 text-slate-700 hover:bg-slate-100" href="/finante">Obligații și cheltuieli</Link>
           <span className="rounded-xl px-4 py-3 text-slate-500">Apartamente</span>
           <span className="rounded-xl px-4 py-3 text-slate-500">Rapoarte</span>
         </nav>
@@ -179,10 +179,11 @@ export default async function Home() {
         </div>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-950">Restanțe și plăți parțiale</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            Nu sunt calculate în Build 2: modelul curent nu conține alocări de plăți. Principalul obligațiilor afișat mai sus nu este sold restant.
-          </p>
+          <h2 className="text-lg font-semibold text-slate-950">Obligații și cheltuieli</h2>
+          <div className="mt-2 flex flex-wrap gap-3 text-sm font-semibold text-blue-800 underline">
+            <Link href="/finante">Obligații și cheltuieli DEMO</Link>
+            {realReconciliation && <Link href="/real/finante">Obligații și cheltuieli REAL</Link>}
+          </div>
         </section>
       </main>
     </DashboardFrame>

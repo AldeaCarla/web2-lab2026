@@ -1,5 +1,7 @@
 import type { AppEnvironment } from "../authz";
 import { prisma } from "../prisma";
+import type { Prisma } from "../../generated/prisma/client";
+import { obligationBalance } from "../finances/calculations";
 import { findExactMatches } from "./matching";
 
 const zero = BigInt(0);
@@ -18,7 +20,19 @@ const rowRelations = {
   statement: { include: { bankAccount: true } },
   reconciliation: { include: { obligation: { include: { apartment: true } } } },
 } as const;
-const obligationRelations = { apartment: true, reconciliation: true } as const;
+const obligationRelations = {
+  apartment: true,
+  reconciliations: { include: { transaction: { select: { amountMinor: true } } } },
+} as const;
+
+function hasCode(error: unknown, code: string) {
+  return !!error && typeof error === "object" && "code" in error && error.code === code;
+}
+
+async function lockObligation(db: Prisma.TransactionClient, environment: AppEnvironment, id: string) {
+  await db.$queryRaw`SELECT id FROM "Obligation"
+    WHERE id = ${id}::uuid AND environment = ${environment}::"Environment" FOR UPDATE`;
+}
 
 export async function getReconciliationData(environment: AppEnvironment) {
   const [rows, obligations] = await Promise.all([
@@ -51,12 +65,21 @@ export async function runAutomaticReconciliation(environment: AppEnvironment, mo
     });
     const matches = findExactMatches(environment, transactions, obligations);
     if (!matches.length) return 0;
+    const obligationIds = matches.map((match) => match.obligationId).sort();
+    for (const id of obligationIds) await lockObligation(db, environment, id);
+    const occupied = await db.reconciliation.findMany({
+      where: { environment, obligationId: { in: obligationIds } },
+      select: { obligationId: true },
+    });
+    const occupiedIds = new Set(occupied.map(({ obligationId }) => obligationId));
+    const available = matches.filter(({ obligationId }) => !occupiedIds.has(obligationId));
+    if (!available.length) return 0;
     const result = await db.reconciliation.createMany({
-      data: matches.map((match) => ({ ...match, environment })),
+      data: available.map((match) => ({ ...match, environment })),
       skipDuplicates: true,
     });
     return result.count;
-  });
+  }, { isolationLevel: "ReadCommitted" });
 }
 
 function uuid(value: string) {
@@ -67,24 +90,26 @@ export async function saveManualReconciliation(environment: AppEnvironment, tran
   if (!uuid(transactionId) || !uuid(obligationId)) throw new ReconciliationError("Alege o obligație validă.");
   try {
     await prisma.$transaction(async (db) => {
-      const [transaction, obligation] = await Promise.all([
-        db.transaction.findUnique({ where: { id_environment: { id: transactionId, environment } }, include: { reconciliation: true } }),
-        db.obligation.findUnique({ where: { id_environment: { id: obligationId, environment } }, include: { reconciliation: true } }),
-      ]);
+      await lockObligation(db, environment, obligationId);
+      const transaction = await db.transaction.findUnique({
+        where: { id_environment: { id: transactionId, environment } }, include: { reconciliation: true },
+      });
+      const obligation = await db.obligation.findUnique({
+        where: { id_environment: { id: obligationId, environment } }, include: obligationRelations,
+      });
       if (!transaction || !obligation || transaction.amountMinor <= zero) {
         throw new ReconciliationError("Asocierea este disponibilă doar pentru o încasare și o obligație din mediul activ.");
       }
-      if (transaction.reconciliation || obligation.reconciliation) {
-        throw new ReconciliationError("Tranzacția sau obligația este deja asociată.");
-      }
-      if (transaction.amountMinor !== obligation.amountMinor) {
-        throw new ReconciliationError("Obligația trebuie să aibă aceeași sumă cu încasarea.");
+      if (transaction.reconciliation) throw new ReconciliationError("Tranzacția este deja asociată.");
+      const payments = obligation.reconciliations.map(({ transaction }) => transaction);
+      if (transaction.amountMinor > obligationBalance(obligation.amountMinor, payments).remaining) {
+        throw new ReconciliationError("Încasarea depășește suma rămasă de plată.");
       }
       await db.reconciliation.create({ data: { environment, transactionId, obligationId } });
-    });
+    }, { isolationLevel: "ReadCommitted" });
   } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
-      throw new ReconciliationError("Tranzacția sau obligația este deja asociată.");
+    if (hasCode(error, "P2002")) {
+      throw new ReconciliationError("Tranzacția este deja asociată.");
     }
     throw error;
   }

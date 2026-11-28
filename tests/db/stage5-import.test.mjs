@@ -99,7 +99,7 @@ it("reconciliază cele 57 de încasări și păstrează sursele Etapei 5", async
   const obligation = before.obligations.find((row) => row.apartment.label === "Bloc A · Ap. 1" &&
     row.periodStart.toISOString().startsWith("2026-01"));
   await expect(saveManualReconciliation("REAL", transaction.id, obligation.id)).rejects.toThrow();
-  await expect(saveManualReconciliation("DEMO", transaction.id, before.obligations.find((row) => row.amountMinor !== transaction.amountMinor).id)).rejects.toThrow(/sumă/);
+  await expect(saveManualReconciliation("DEMO", transaction.id, before.obligations.find((row) => row.amountMinor < transaction.amountMinor).id)).rejects.toThrow(/depășește/);
   const attempts = await Promise.allSettled([
     saveManualReconciliation("DEMO", transaction.id, obligation.id),
     saveManualReconciliation("DEMO", transaction.id, obligation.id),

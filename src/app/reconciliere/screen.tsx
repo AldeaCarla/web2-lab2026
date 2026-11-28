@@ -5,6 +5,7 @@ import { formatDemoPeriod, formatMinorAsRon } from "../../lib/demo-dashboard-dat
 import { canReconcile } from "../../lib/reconciliation/access";
 import { monthOf, reconciliationStatus } from "../../lib/reconciliation/matching";
 import { getReconciliationData } from "../../lib/reconciliation/store";
+import { obligationBalance } from "../../lib/finances/calculations";
 import { ActionForm } from "./action-form";
 import { reconcileDemo, reconcileReal } from "./actions";
 
@@ -39,13 +40,10 @@ export async function ReconciliationScreen({ environment, searchParams }: {
     if (row.status === "reconciled") total += row.amountMinor;
   }
 
-  const availableByAmount = new Map<bigint, typeof obligations>();
-  for (const obligation of obligations) {
-    if (obligation.reconciliation) continue;
-    const available = availableByAmount.get(obligation.amountMinor) ?? [];
-    available.push(obligation);
-    availableByAmount.set(obligation.amountMinor, available);
-  }
+  const openObligations = obligations.map((obligation) => ({
+    ...obligation,
+    remaining: obligationBalance(obligation.amountMinor, obligation.reconciliations.map(({ transaction }) => transaction)).remaining,
+  })).filter((obligation) => obligation.remaining > BigInt(0));
 
   const action = environment === "DEMO" ? reconcileDemo : reconcileReal;
   return (
@@ -93,7 +91,8 @@ export async function ReconciliationScreen({ environment, searchParams }: {
           </thead>
           <tbody>
             {visibleRows.map((row) => {
-              const available = availableByAmount.get(row.amountMinor);
+              const available = row.status === "unreconciled"
+                ? openObligations.filter((obligation) => row.amountMinor <= obligation.remaining) : [];
               const association = row.reconciliation;
               return (
                 <tr className="border-t border-slate-200 align-top" key={row.id}>
@@ -111,16 +110,16 @@ export async function ReconciliationScreen({ environment, searchParams }: {
                           <input type="hidden" name="id" value={association.id} />
                         </ActionForm>
                       </div>
-                    ) : row.status === "unreconciled" && (available?.length ? (
+                    ) : row.status === "unreconciled" && (available.length ? (
                       <ActionForm action={action} label="Asociază manual">
                         <input type="hidden" name="operation" value="associate" />
                         <input type="hidden" name="transactionId" value={row.id} />
                         <select name="obligationId" className={fieldClass} aria-label="Obligație" required defaultValue="">
                           <option value="" disabled>Alege obligația</option>
-                          {available.map((item) => <option key={item.id} value={item.id}>{item.apartment.label} · {formatDemoPeriod(item.periodStart)}</option>)}
+                          {available.map((item) => <option key={item.id} value={item.id}>{item.apartment.label} · {formatDemoPeriod(item.periodStart)} · rămas {formatMinorAsRon(item.remaining)}</option>)}
                         </select>
                       </ActionForm>
-                    ) : <span className="text-slate-600">Nicio obligație disponibilă cu această sumă.</span>)}
+                    ) : <span className="text-slate-600">Nicio obligație cu sold disponibil suficient.</span>)}
                   </td>
                 </tr>
               );

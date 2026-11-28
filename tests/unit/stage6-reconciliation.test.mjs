@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { findExactMatches, reconciliationStatus } from "../../src/lib/reconciliation/matching";
 
 const date = (value) => new Date(value);
-const obligation = { id: "o1", apartment: { label: "Bloc A · Ap. 1" }, periodStart: date("2026-01-01"), periodEnd: date("2026-01-31"), amountMinor: 43250n, reconciliation: null };
+const obligation = { id: "o1", apartment: { label: "Bloc A · Ap. 1" }, periodStart: date("2026-01-01"), periodEnd: date("2026-01-31"), amountMinor: 43250n, reconciliations: [] };
 const transaction = {
   id: "t1", bookedAt: date("2026-01-31"), description: "Încasare întreținere – ap. 01 / Locatar DEMO",
   amountMinor: 43250n, reconciliation: null,
@@ -38,5 +38,5 @@ it("cere unicitate la ambele capete și păstrează asocierile confirmate", () =
   expect(findExactMatches("DEMO", [transaction, { ...transaction, id: "t2" }], [obligation])).toEqual([]);
   expect(findExactMatches("DEMO", [transaction], [obligation, { ...obligation, id: "o2" }])).toEqual([]);
   expect(findExactMatches("DEMO", [{ ...transaction, reconciliation: { id: "r1" } }], [obligation])).toEqual([]);
-  expect(findExactMatches("DEMO", [transaction], [{ ...obligation, reconciliation: { id: "r1" } }])).toEqual([]);
+  expect(findExactMatches("DEMO", [transaction], [{ ...obligation, reconciliations: [{ id: "r1" }] }])).toEqual([]);
 });
