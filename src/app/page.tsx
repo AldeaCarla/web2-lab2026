@@ -60,6 +60,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
           detail={bank?.confirmed ? "Confirmat din extrase" : bank ? "Sold neconfirmat" : "Fără extrase pentru perioadă"} />
         <MetricCard label="Principal rămas de plată" value={money(metrics.remaining)} icon="file" />
       </section>
+      {metrics.advanceMinor > BigInt(0) && <p>Avans disponibil la data curentă {money(metrics.advanceMinor)}</p>}
       {bank && !bank.confirmed && <p className="p25-notice p25-notice-warning">Sold neconfirmat. {bank.issues.join(". ")}.</p>}
       <DashboardCharts metrics={metrics} selection={selection} />
     </>}

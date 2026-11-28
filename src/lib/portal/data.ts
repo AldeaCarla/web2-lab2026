@@ -1,3 +1,4 @@
+import { allocationPayments } from "../reconciliation/allocation-history";
 import { obligationBalance } from "../finances/calculations";
 import { prisma } from "../prisma";
 import { portalDate, visibleObligation, visiblePayment } from "./interval";
@@ -41,20 +42,21 @@ export async function loadMemberPortal(userId: string, now = new Date()) {
       },
       select: {
         periodStart: true, periodEnd: true, amountMinor: true,
-        reconciliations: { select: { transaction: { select: { bookedAt: true, amountMinor: true } } } },
+        reconciliations: { include: { releases: true, transaction: { select: { bookedAt: true } } } },
       },
       orderBy: [{ periodStart: "desc" }, { id: "asc" }],
     });
     const obligations = candidates.filter(({ periodStart, periodEnd }) => visibleObligation(assignment, periodStart, periodEnd));
     const payments = obligations.flatMap(({ periodStart, reconciliations }) =>
-      reconciliations.flatMap(({ transaction }) => visiblePayment(assignment, transaction.bookedAt)
-        && day(transaction.bookedAt) <= day(now) ? [{ ...transaction, periodStart }] : []),
+      reconciliations.flatMap((allocation) => visiblePayment(assignment, allocation.transaction.bookedAt)
+        ? allocationPayments([allocation], now).filter(({ bookedAt }) => visiblePayment(assignment, bookedAt))
+          .map((payment) => ({ ...payment, periodStart })) : []),
     ).sort((a, b) => b.bookedAt.getTime() - a.bookedAt.getTime());
     return {
       apartment: assignment.apartment.label,
       obligations: obligations.map(({ periodStart, amountMinor, reconciliations }) => ({
         periodStart, amountMinor,
-        ...obligationBalance(amountMinor, reconciliations.map(({ transaction }) => transaction).filter(({ bookedAt }) => day(bookedAt) <= day(now))),
+        ...obligationBalance(amountMinor, allocationPayments(reconciliations, now)),
       })),
       payments,
     };

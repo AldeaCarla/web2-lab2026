@@ -1,3 +1,4 @@
+import { allocationPayments } from "../reconciliation/allocation-history";
 import type { AppEnvironment } from "../authz";
 import { prisma } from "../prisma";
 import { stage5BankLabel } from "../imports/scope.mjs";
@@ -13,12 +14,12 @@ export async function getFinances(environment: AppEnvironment, asOf = new Date()
       where: { environment },
       include: {
         apartment: { select: { label: true } },
-        reconciliations: { include: { transaction: { select: { amountMinor: true, bookedAt: true } } } },
+        reconciliations: { include: { releases: true } },
       },
       orderBy: [{ periodStart: "asc" }, { apartment: { label: "asc" } }],
     }),
     prisma.transaction.findMany({
-      where: { environment, amountMinor: { lt: zero }, ...(environment === "DEMO" ? { statement: { bankImportId: null } } : {}) },
+      where: { environment, amountMinor: { lt: zero }, returnDebit: null, returnPending: false, ...(environment === "DEMO" ? { statement: { bankImportId: null } } : {}) },
       select: { amountMinor: true, bookedAt: true, description: true },
     }),
     environment === "DEMO" ? prisma.penaltySetting.findUnique({ where: { environment } }) : null,
@@ -30,7 +31,7 @@ export async function getFinances(environment: AppEnvironment, asOf = new Date()
   ]);
   const dailyBasisPoints = setting?.dailyBasisPoints ?? null;
   const balances = obligations.map(({ reconciliations, ...obligation }) => {
-    const payments = reconciliations.map(({ transaction }) => transaction);
+    const payments = allocationPayments(reconciliations, asOf);
     return {
       ...obligation,
       ...obligationBalance(obligation.amountMinor, payments),

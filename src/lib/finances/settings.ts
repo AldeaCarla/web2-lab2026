@@ -1,3 +1,4 @@
+import { lockFinancialEnvironment } from "../reconciliation/lock";
 import { lockAdminChanges } from "../account-management";
 import { writeAudit } from "../audit";
 import { prisma } from "../prisma";
@@ -7,6 +8,7 @@ const environment = "DEMO";
 
 async function assertAdministrator(db: Prisma.TransactionClient, actorId: string) {
   await lockAdminChanges(db);
+  await lockFinancialEnvironment(db, environment);
   const actor = await db.user.findFirst({
     where: { id: actorId, disabledAt: null, grants: { some: { environment, role: { code: "administrator" } } } },
     select: { id: true },

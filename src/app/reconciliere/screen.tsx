@@ -1,15 +1,20 @@
+import { allocationPayments } from "../../lib/reconciliation/allocation-history";
 import { AppShell } from "../ui/shell";
 import { notFound } from "next/navigation";
 import type { AppEnvironment } from "../../lib/authz";
 import { formatDemoPeriod, formatMinorAsRon } from "../../lib/demo-dashboard-data";
-import { canReconcile } from "../../lib/reconciliation/access";
+import { getAuthorizedContext } from "../../lib/authz";
+import { prisma } from "../../lib/prisma";
+import { maskIbans } from "../../lib/reconciliation/iban";
+import { availableTranches } from "../../lib/reconciliation/allocation-history";
 import { monthOf, reconciliationStatus } from "../../lib/reconciliation/matching";
-import { getReconciliationData } from "../../lib/reconciliation/store";
+import { allocationVersion, getReconciliationData } from "../../lib/reconciliation/store";
 import { obligationBalance } from "../../lib/finances/calculations";
+import { AllocationForm } from "./allocation-form";
 import { ActionForm } from "./action-form";
 import { reconcileDemo, reconcileReal } from "./actions";
 
-export type ReconciliationParams = Promise<{ month?: string; status?: string }>;
+export type ReconciliationParams = Promise<{ month?: string; status?: string; account?: string }>;
 
 const statuses = {
   reconciled: "Reconciliată",
@@ -24,14 +29,23 @@ export async function ReconciliationScreen({ environment, searchParams }: {
   environment: AppEnvironment;
   searchParams: ReconciliationParams;
 }) {
-  if (!await canReconcile(environment)) notFound();
+  const context = await getAuthorizedContext(environment);
+  if (!context || !context.roles.some((role) => role === "administrator" || role === "casier")) notFound();
+  const admin = context.roles.includes("administrator");
+  const now = new Date();
 
-  const [{ month, status }, { rows, obligations }] = await Promise.all([searchParams, getReconciliationData(environment)]);
+  const [{ month, status, account }, { rows, obligations, apartments, suggestions }, settings, rules] = await Promise.all([
+    searchParams, getReconciliationData(environment),
+    admin ? prisma.reconciliationSetting.findUnique({ where: { environment } }) : null,
+    admin && environment === "DEMO" ? prisma.apartmentIbanRule.findMany({ where: { environment }, include: { apartment: true } }) : [],
+  ]);
+  const accounts = new Map(rows.map(({ statement }) => [statement.bankAccountId, statement.bankAccount.label]));
+  const activeAccount = account && accounts.has(account) ? account : "";
   const months = [...new Set(rows.map((row) => monthOf(row.statement.periodStart)))].sort();
   const activeMonth = months.find((value) => value === month) ?? "";
   const activeStatus = Object.keys(statuses).find((value) => value === status) ?? "";
-  const monthRows = rows.filter((row) => !activeMonth || monthOf(row.statement.periodStart) === activeMonth)
-    .map((row) => ({ ...row, status: reconciliationStatus(row.amountMinor, row.reconciliation) }));
+  const monthRows = rows.filter((row) => (!activeMonth || monthOf(row.statement.periodStart) === activeMonth) && (!activeAccount || row.statement.bankAccountId === activeAccount))
+    .map((row) => ({ ...row, status: reconciliationStatus(row.amountMinor, row.identification) }));
   const visibleRows = monthRows.filter((row) => !activeStatus || row.status === activeStatus);
   const counts = { reconciled: 0, unreconciled: 0, inapplicable: 0 };
   let total = BigInt(0);
@@ -42,7 +56,7 @@ export async function ReconciliationScreen({ environment, searchParams }: {
 
   const openObligations = obligations.map((obligation) => ({
     ...obligation,
-    remaining: obligationBalance(obligation.amountMinor, obligation.reconciliations.map(({ transaction }) => transaction)).remaining,
+    remaining: obligationBalance(obligation.amountMinor, allocationPayments(obligation.reconciliations, new Date())).remaining,
   })).filter((obligation) => obligation.remaining > BigInt(0));
 
   const action = environment === "DEMO" ? reconcileDemo : reconcileReal;
@@ -60,6 +74,12 @@ export async function ReconciliationScreen({ environment, searchParams }: {
               {months.map((value) => <option key={value} value={value}>{formatDemoPeriod(new Date(`${value}-01`))}</option>)}
             </select>
           </label>
+          <label className="grid gap-1 text-sm font-semibold">Cont
+            <select className={fieldClass} name="account" defaultValue={activeAccount}>
+              <option value="">Toate conturile</option>
+              {[...accounts].map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select>
+          </label>
           <label className="grid gap-1 text-sm font-semibold">Stare
             <select className={fieldClass} name="status" defaultValue={activeStatus}>
               <option value="">Toate stările</option>
@@ -72,6 +92,7 @@ export async function ReconciliationScreen({ environment, searchParams }: {
           <ActionForm action={action} label="Reconciliază automat">
             <input type="hidden" name="operation" value="auto" />
             <input type="hidden" name="month" value={activeMonth} />
+            <input type="hidden" name="account" value={activeAccount} />
           </ActionForm>
         ) : <p className="text-sm text-slate-700">În mediul REAL, asocierile se confirmă manual.</p>}
         <dl className="grid gap-3 text-sm sm:grid-cols-4">
@@ -82,6 +103,22 @@ export async function ReconciliationScreen({ environment, searchParams }: {
         </dl>
       </section>
 
+      {admin && <details className="p25-card">
+        <summary>Configurare reconciliere</summary>
+        <ActionForm action={action} label="Salvează configurarea">
+          <input type="hidden" name="operation" value="settings" />
+          <label>Prag automat <input name="automatic" className={fieldClass} type="number" min="1" max="100" required defaultValue={settings?.automaticThreshold ?? 95} /></label>
+          <label>Prag manual <input name="manual" className={fieldClass} type="number" min="0" max="99" required defaultValue={settings?.manualThreshold ?? 60} /></label>
+          <label><input type="checkbox" name="newestFirst" defaultChecked={settings?.newestFirst} /> Obligațiile recente întâi</label>
+        </ActionForm>
+        {rules.length > 0 && <ul>{rules.map((rule) => <li key={rule.id}>
+          {rule.masked} · {rule.apartment.label} · {rule.disabledAt ? "Dezactivată" : "Activă"}
+          {!rule.disabledAt && <ActionForm action={action} label="Dezactivează regula">
+            <input type="hidden" name="operation" value="disableIban" /><input type="hidden" name="ruleId" value={rule.id} />
+          </ActionForm>}
+        </li>)}</ul>}
+      </details>}
+
       <div className="overflow-x-auto rounded-xl border border-sage bg-surface shadow-sm" tabIndex={0} role="region" aria-label="Tabel">
         <table className="w-full text-left text-sm">
           <thead className="bg-sage/55">
@@ -89,35 +126,75 @@ export async function ReconciliationScreen({ environment, searchParams }: {
           </thead>
           <tbody>
             {visibleRows.map((row) => {
-              const available = row.status === "unreconciled"
-                ? openObligations.filter((obligation) => row.amountMinor <= obligation.remaining) : [];
-              const association = row.reconciliation;
+              const available = openObligations.filter((item) => !row.identification || item.apartmentId === row.identification.apartmentId);
+              const credit = row.amountMinor > BigInt(0);
+              const remaining = credit ? availableTranches(row.amountMinor, row.bookedAt, row.reconciliations, row.returns, now)
+                .reduce((sum, item) => sum + item.amountMinor, BigInt(0)) : BigInt(0);
+              const eligible = !row.wrongTransferAt && credit && remaining > BigInt(0) && (row.identification || row.returns.length === 0);
+              const allocations = row.reconciliations.filter((item) =>
+                allocationPayments([item], now).reduce((sum, payment) => sum + payment.amountMinor, BigInt(0)) > BigInt(0));
+              const suggestion = suggestions.get(row.id);
               return (
                 <tr className="border-t border-sage align-top" key={row.id}>
                   <td className="whitespace-nowrap p-3">{dayFormat.format(row.bookedAt)}</td>
-                  <td className="p-3">{row.description ?? "—"}</td>
+                  <td className="p-3">{row.description ? maskIbans(row.description) : "—"}</td>
                   <td className="whitespace-nowrap p-3">{formatMinorAsRon(row.amountMinor)}</td>
                   <td className="p-3"><span className={`p25-status ${row.status === "reconciled" ? "p25-status-good" : row.status === "unreconciled" ? "p25-status-partial" : "bg-sage"}`}>{statuses[row.status]}</span></td>
                   <td className="p-3">
-                    {association ? (
-                      <div className="grid gap-2">
-                        <p>{association.obligation.apartment.label} · {formatDemoPeriod(association.obligation.periodStart)}</p>
-                        <p className="text-muted">{association.explanation ?? "Asociere manuală."}</p>
-                        <ActionForm action={action} label="Anulează asocierea">
-                          <input type="hidden" name="operation" value="cancel" />
-                          <input type="hidden" name="id" value={association.id} />
-                        </ActionForm>
-                      </div>
-                    ) : row.status === "unreconciled" && (available.length ? (
-                      <ActionForm action={action} label="Asociază manual">
-                        <input type="hidden" name="operation" value="associate" />
-                        <input type="hidden" name="transactionId" value={row.id} />
-                        <select name="obligationId" className={fieldClass} aria-label="Obligație" required defaultValue="">
-                          <option value="" disabled>Alege obligația</option>
-                          {available.map((item) => <option key={item.id} value={item.id}>{item.apartment.label} · {formatDemoPeriod(item.periodStart)} · rămas {formatMinorAsRon(item.remaining)}</option>)}
-                        </select>
+                    {!row.identification && suggestion && <div>
+                      <p>{suggestion.status === "manual" ? "Verificare manuală" : suggestion.status === "automatic" ? "Eligibilă pentru potrivire automată" : "Neidentificată"} · {suggestion.score}/100</p>
+                      <p className="text-muted">{[...suggestion.reasons, ...(suggestion.candidates[0]?.explanations ?? [])].join(" · ")}</p>
+                    </div>}
+                    {row.identification && <p>{row.identification.score === null ? "Confirmare manuală" : `Scor ${row.identification.score}/100`} · {row.identification.explanation}</p>}
+                    {row.wrongTransferAt && <p>Transfer greșit</p>}
+                    {!row.wrongTransferAt && row.identification && remaining > BigInt(0) && <p>Avans disponibil {formatMinorAsRon(remaining)}</p>}
+                    {allocations.map((item) => <details key={item.id}>
+                      <summary>{item.obligation.apartment.label} · {formatDemoPeriod(item.obligation.periodStart)}</summary>
+                      <ActionForm action={action} label="Anulează alocarea">
+                        <input type="hidden" name="operation" value="cancel" /><input type="hidden" name="id" value={item.id} />
+                        <input className={fieldClass} name="amount" placeholder="Sumă parțială în lei (opțional)" aria-label="Sumă anulată" />
+                        <input className={fieldClass} name="reason" placeholder="Justificare" aria-label="Justificare anulare" maxLength={200} required />
                       </ActionForm>
-                    ) : <span className="text-muted">Nicio obligație cu sold disponibil suficient.</span>)}
+                    </details>)}
+                    {eligible && !row.identification && <details>
+                      <summary>Identifică fără alocare</summary>
+                      <ActionForm action={action} label="Confirmă apartamentul">
+                        <input type="hidden" name="operation" value="identify" />
+                        <input type="hidden" name="transactionId" value={row.id} />
+                        <select name="apartmentId" className={fieldClass} aria-label="Apartament" required defaultValue="">
+                          <option value="" disabled>Alege apartamentul</option>
+                          {apartments.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.code}</option>)}
+                        </select>
+                        <input className={fieldClass} name="reason" placeholder="Justificare" aria-label="Justificare identificare" maxLength={200} required />
+                      </ActionForm>
+                    </details>}
+                    {eligible && available.length > 0 && <AllocationForm action={action} transactionId={row.id}
+                      version={allocationVersion(row.reconciliations, row.returns)} advance={!!row.identification} fieldClass={fieldClass}
+                      obligations={available.map((item) => ({
+                        value: item.id + ":" + allocationVersion(item.reconciliations),
+                        label: item.apartment.label + " · " + formatDemoPeriod(item.periodStart) + " · rămas " + formatMinorAsRon(item.remaining),
+                      }))} />}
+                    {admin && environment === "DEMO" && row.identification?.score === null && row.payerIban && <ActionForm action={action} label="Memorează regula IBAN">
+                      <input type="hidden" name="operation" value="learnIban" /><input type="hidden" name="transactionId" value={row.id} />
+                    </ActionForm>}
+                    {row.returnDebit ? <p>Returnare asociată · efect din {dayFormat.format(row.returnDebit.effectiveAt)}</p>
+                      : !credit && row.amountMinor < BigInt(0) && <details>
+                        <summary>{row.returnPending ? "Returnare neasociată" : "Gestionează returnarea"}</summary>
+                        <ActionForm action={action} label="Asociază returnarea">
+                          <input type="hidden" name="operation" value="return" /><input type="hidden" name="debitId" value={row.id} />
+                          <select className={fieldClass} name="creditId" aria-label="Încasare returnată" required defaultValue="">
+                            <option value="" disabled>Alege încasarea</option>
+                            {rows.filter((entry) => entry.amountMinor > BigInt(0) && entry.bookedAt <= row.bookedAt).map((entry) =>
+                              <option key={entry.id} value={entry.id}>{dayFormat.format(entry.bookedAt)} · {formatMinorAsRon(entry.amountMinor)}</option>)}
+                          </select>
+                          <input className={fieldClass} name="reason" placeholder="Justificare" aria-label="Justificare returnare" maxLength={200} required />
+                          <label><input type="checkbox" name="wrongTransfer" /> Transfer greșit</label>
+                        </ActionForm>
+                        {!row.returnPending && <ActionForm action={action} label="Marchează ca neasociată">
+                          <input type="hidden" name="operation" value="pendingReturn" /><input type="hidden" name="debitId" value={row.id} />
+                          <input className={fieldClass} name="reason" placeholder="Justificare" aria-label="Justificare marcare" maxLength={200} required />
+                        </ActionForm>}
+                      </details>}
                   </td>
                 </tr>
               );

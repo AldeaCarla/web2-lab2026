@@ -1,3 +1,5 @@
+import { maskIbans } from "../reconciliation/iban";
+import { allocationPayments } from "../reconciliation/allocation-history";
 import { bankImportsEnabled } from "../imports/bank/activation";
 import type { AppEnvironment } from "../authz";
 import { formatDemoPeriod, formatMinorAsRon } from "../demo-dashboard-data";
@@ -58,7 +60,7 @@ export async function loadReport(environment: AppEnvironment, selection: ReportS
         where: { environment, periodStart: range },
         include: {
           apartment: { select: { label: true } },
-          reconciliations: { include: { transaction: { select: { amountMinor: true, bookedAt: true } } } },
+          reconciliations: { include: { releases: true } },
         },
         orderBy: [{ periodStart: "asc" }, { apartment: { label: "asc" } }, { id: "asc" }],
       });
@@ -66,7 +68,7 @@ export async function loadReport(environment: AppEnvironment, selection: ReportS
       let owed = zero, paid = zero, remaining = zero, penalty = zero, missing = 0, paidCount = 0;
       const rows = obligations.map((obligation) => {
         const balance = reportObligation(obligation.amountMinor, obligation.dueAt, setting?.dailyBasisPoints ?? null,
-          obligation.reconciliations.map(({ transaction }) => transaction), asOf);
+          allocationPayments(obligation.reconciliations, asOf), asOf);
         owed += obligation.amountMinor;
         paid += balance.paid;
         remaining += balance.remaining;
@@ -92,7 +94,7 @@ export async function loadReport(environment: AppEnvironment, selection: ReportS
       include: {
         bankAccount: { select: { label: true } },
         transactions: {
-          include: { reconciliation: { include: { obligation: { include: { apartment: { select: { label: true } } } } } } },
+          include: { returnDebit: true, identification: true, reconciliations: { include: { releases: true, obligation: { include: { apartment: { select: { label: true } } } } } } },
           orderBy: [{ bookedAt: "asc" }, { id: "asc" }],
         },
       },
@@ -110,7 +112,7 @@ export async function loadReport(environment: AppEnvironment, selection: ReportS
       const transactions = account.flatMap((statement) => statement.transactions);
       const credits = transactions.filter(({ amountMinor }) => amountMinor > zero).length;
       const debits = transactions.filter(({ amountMinor }) => amountMinor < zero).length;
-      const unreconciled = transactions.filter((row) => reconciliationStatus(row.amountMinor, row.reconciliation) === "unreconciled").length;
+      const unreconciled = transactions.filter((row) => reconciliationStatus(row.amountMinor, row.identification) === "unreconciled").length;
       const status = summary.confirmed ? "Sold confirmat" : `Sold neconfirmat · ${summary.issues.join(" · ")}`;
       const rows = [
         ["Sold inițial", money(summary.opening)],
@@ -130,7 +132,11 @@ export async function loadReport(environment: AppEnvironment, selection: ReportS
       tables.push({ title, columns: ["Sumar bancar", "Valoare"], rows });
 
       if (selection.kind === "financiar") {
-        const expenses = reportExpenses(environment, transactions).map(([category, amount]) => [category, money(amount)]);
+        const expenses = reportExpenses(environment, transactions.filter((row) => !row.returnDebit && !row.returnPending)).map(([category, amount]) => [category, money(amount)]);
+        const returned = transactions.filter((row) => row.returnDebit).reduce((sum, row) => sum - row.amountMinor, zero);
+        const pending = transactions.filter((row) => row.returnPending && !row.returnDebit).reduce((sum, row) => sum - row.amountMinor, zero);
+        if (returned) expenses.push(["Returnări asociate", money(returned)]);
+        if (pending) expenses.push(["Returnări neasociate", money(pending)]);
         expenses.push(["Total ieșiri", money(summary.debits)]);
         tables.push({ title: `Ieșiri pe categorii · ${title}`, columns: ["Categorie", "Valoare"], rows: expenses });
       } else {
@@ -138,11 +144,11 @@ export async function loadReport(environment: AppEnvironment, selection: ReportS
           title: `Tranzacții · ${title}`,
           columns: ["Data", "Descriere", "Sumă", "Stare", "Obligație asociată"],
           rows: transactions.map((transaction) => {
-            const link = transaction.reconciliation;
-            const status = reconciliationStatus(transaction.amountMinor, link);
-            return [dateLabel.format(transaction.bookedAt), transaction.description ?? "—", money(transaction.amountMinor),
-              { reconciled: "Reconciliată", unreconciled: "Nereconciliată", inapplicable: "Neaplicabilă" }[status],
-              link ? `${link.obligation.apartment.label} · ${formatDemoPeriod(link.obligation.periodStart)}` : "—"];
+            const links = transaction.reconciliations.filter((allocation) => allocationPayments([allocation], asOf).reduce((sum, payment) => sum + payment.amountMinor, zero) > zero);
+            const status = reconciliationStatus(transaction.amountMinor, transaction.identification);
+            return [dateLabel.format(transaction.bookedAt), transaction.description ? maskIbans(transaction.description) : "—", money(transaction.amountMinor),
+              transaction.returnDebit ? "Returnare asociată" : transaction.wrongTransferAt ? "Transfer greșit" : transaction.returnPending ? "Returnare neasociată" : { reconciled: "Reconciliată", unreconciled: "Nereconciliată", inapplicable: "Neaplicabilă" }[status],
+              links.map(({ obligation }) => `${obligation.apartment.label} · ${formatDemoPeriod(obligation.periodStart)}`).join(", ") || "—"];
           }),
         });
       }

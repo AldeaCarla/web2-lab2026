@@ -1,3 +1,4 @@
+import { unzipSync, zipSync } from "fflate";
 import { randomBytes, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
@@ -13,6 +14,7 @@ let prisma, POST, bankStore, demoStaff, otherDemoStaff, realStaff, member;
 const accounts = [];
 const users = [];
 const suffix = randomUUID();
+const archiveCodes = [`T92-CSV-${suffix.slice(0, 8).toUpperCase()}`, `T92-XLSX-${suffix.slice(0, 8).toUpperCase()}`, `T92-REAL-${suffix.slice(0, 8).toUpperCase()}`];
 const origin = "http://localhost:3000";
 
 async function user(code, environment) {
@@ -34,7 +36,7 @@ beforeAll(async () => {
   ({ POST } = await import("../../src/app/api/imports/route"));
   bankStore = await import("../../src/lib/imports/bank/store");
   for (const [label, importAccountCode, environment] of [
-    ["T9.2 CSV", "P25-DEMO-CSV", "DEMO"], ["T9.2 XLSX", "P25-DEMO-XLSX", "DEMO"], ["T9.2 REAL", "P25-REAL-ONLY", "REAL"],
+    ["T9.2 CSV", archiveCodes[0], "DEMO"], ["T9.2 XLSX", archiveCodes[1], "DEMO"], ["T9.2 REAL", archiveCodes[2], "REAL"],
   ]) accounts.push(await prisma.bankAccount.create({ data: { label, importAccountCode, environment } }));
   demoStaff = await user("casier", "DEMO");
   otherDemoStaff = await user("administrator", "DEMO");
@@ -63,8 +65,14 @@ afterAll(async () => {
 });
 
 async function upload(name) {
-  const bytes = await readFile(new URL("../../fixtures/demo-stage92/" + name, import.meta.url));
-  return { format: name.split(".").at(-1), name, bytes };
+  const input = await readFile(new URL("../../fixtures/demo-stage92/" + name, import.meta.url));
+  const format = name.split(".").at(-1);
+  if (format === "csv") return { format, name, bytes: Buffer.from(input.toString().replaceAll("P25-DEMO-CSV", archiveCodes[0])) };
+  const entries = unzipSync(input);
+  for (const key of Object.keys(entries).filter((key) => key.endsWith(".xml"))) {
+    entries[key] = Buffer.from(Buffer.from(entries[key]).toString().replaceAll("P25-DEMO-XLSX", archiveCodes[1]));
+  }
+  return { format, name, bytes: zipSync(entries) };
 }
 async function send(source, phase = "preview", token, decisions) {
   const body = new FormData();
@@ -102,7 +110,7 @@ it("protejează ruta și păstrează previzualizarea exclusiv în citire", async
   vi.stubEnv("P25_ENABLE_BANK_IMPORTS", "0");
   expect((await send(input)).status).toBe(403);
   vi.stubEnv("P25_ENABLE_BANK_IMPORTS", "1");
-  expect((await send({ ...input, bytes: Buffer.from(input.bytes.toString().replaceAll("P25-DEMO-CSV", "P25-REAL-ONLY")) })).status).toBe(400);
+  expect((await send({ ...input, bytes: Buffer.from(input.bytes.toString().replaceAll(archiveCodes[0], archiveCodes[2])) })).status).toBe(400);
   const data = await send(input);
   expect(data).toMatchObject({ status: 200, counts: { identified: 3, new: 3, duplicate: 0, uncertain: 0 }, confirmed: true });
   expect(await prisma.bankImport.count({ where: { bankAccountId: accounts[0].id } })).toBe(0);

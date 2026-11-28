@@ -3,7 +3,7 @@ import { stage5ApartmentLabel, stage5BankLabel } from "../imports/scope.mjs";
 
 export type ReconciliationStatus = "reconciled" | "unreconciled" | "inapplicable";
 
-export function reconciliationStatus(amount: bigint, association: { id: string } | null): ReconciliationStatus {
+export function reconciliationStatus(amount: bigint, association: object | null): ReconciliationStatus {
   if (amount <= BigInt(0)) return "inapplicable";
   return association ? "reconciled" : "unreconciled";
 }

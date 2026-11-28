@@ -76,14 +76,14 @@
 - **Blocks:** Alocarea automată a plăților parțiale, avansurilor și supraplăților către obligații reale și păstrarea sumelor nealocate.
 - **Who answers:** User
 - **Options, impact, information needed:** Vezi rândul Q-008 din `docs/contracts/P25-FINANCIAL-CONTRACTS.md`.
-- **Direcție propusă, neaprobată:** alocarea începe cu cea mai veche obligație neachitată a responsabilului confirmat. Trebuie confirmat dacă „cea mai veche” înseamnă scadența sau perioada obligației, departajarea, ordinea între principal și penalități, tratamentul plăților parțiale, avansurilor și supraplăților. Sumele fără beneficiar sau fără instrucțiune rămân nealocate; propunerea este ca restul să fie derivat din tranzacția-sursă minus alocările active, fără tabel duplicat.
+- **Limită aprobată pentru Etapa 9.3:** D-019 și D-020 stabilesc alocarea către principal, prioritatea lunii explicite, ordinea configurabilă și avansul derivat. Prioritatea contabilă între principal și penalități în REAL rămâne deschisă.
 
 ## Q-009 · Pragul potrivirii automate
 - **Status:** open
 - **Blocks:** Acceptarea automată a potrivirilor fără revizuire manuală.
 - **Who answers:** User
 - **Options, impact, information needed:** Prag de acceptare automată configurat, sugestii doar pentru aprobare manuală sau revizuire manuală integrală. Impactul este riscul de asociere greșită versus volumul manual; sunt necesare exemple reale anonimizate și rata de eroare acceptabilă. Documentul Etapei 1 descrie și contractul de potrivire.
-- **Limită aprobată pentru DEMO:** D-013 stabilește regula exactă și unică, cu scor 100. Acceptarea automată în REAL rămâne deschisă.
+- **Limită aprobată pentru DEMO:** D-013 descrie potrivirea exactă Bloc A. D-020 stabilește pragurile configurabile pentru potrivirea avansată DEMO. Acceptarea automată în REAL rămâne deschisă.
 
 ## Q-010 · Formatul real al listei de plată
 - **Status:** open

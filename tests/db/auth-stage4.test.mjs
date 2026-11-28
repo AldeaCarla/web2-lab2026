@@ -243,7 +243,9 @@ describe.skipIf(process.env.P25_TEST_MODE !== "1")("Etapa 4 — autentificare ș
         const transaction = await prisma.transaction.create({ data: {
           environment: "REAL", statementId: statement.id, bookedAt: day(date), amountMinor, description: "Detaliu bancar privat",
         } });
-        await prisma.reconciliation.create({ data: { environment: "REAL", transactionId: transaction.id, obligationId: april.id } });
+        await prisma.paymentIdentification.create({ data: { environment: "REAL", transactionId: transaction.id, apartmentId } });
+        await prisma.reconciliation.create({ data: { environment: "REAL", transactionId: transaction.id,
+          obligationId: april.id, apartmentId, amountMinor, effectiveAt: transaction.bookedAt } });
       }
 
       expect(await loadMemberPortal(old.id, day("2041-03-14"))).toMatchObject({
@@ -256,6 +258,23 @@ describe.skipIf(process.env.P25_TEST_MODE !== "1")("Etapa 4 — autentificare ș
         obligations: [{ periodStart: day("2041-04-01"), amountMinor: 6000n, paid: 3000n, remaining: 3000n, status: "Achitată parțial" }],
         payments: [{ bookedAt: day("2041-03-15"), amountMinor: 2000n, periodStart: day("2041-04-01") }],
       });
+
+      const original = await prisma.reconciliation.findFirstOrThrow({
+        where: { obligationId: april.id, environment: "REAL", amountMinor: 2000n },
+      });
+      await prisma.allocationRelease.create({ data: {
+        environment: "REAL", allocationId: original.id, amountMinor: 500n,
+        effectiveAt: day("2041-04-12"), reason: "Corecție sintetică",
+      } });
+      await prisma.reconciliation.create({ data: {
+        environment: "REAL", transactionId: original.transactionId, apartmentId, obligationId: april.id,
+        amountMinor: 500n, effectiveAt: day("2041-04-13"),
+      } });
+      expect((await loadMemberPortal(current.id, day("2041-04-11"))).obligations[0].paid).toBe(3000n);
+      expect((await loadMemberPortal(current.id, day("2041-04-12"))).obligations[0].paid).toBe(2500n);
+      const corrected = await loadMemberPortal(current.id, day("2041-04-13"));
+      expect(corrected.obligations[0].paid).toBe(3000n);
+      expect(corrected.payments.map(({ amountMinor }) => amountMinor)).toEqual([500n, -500n, 2000n]);
 
       const conflict = await prisma.apartmentAssignment.create({ data: {
         environment: "REAL", apartmentId, memberId: oldLink.memberId,
@@ -283,7 +302,9 @@ describe.skipIf(process.env.P25_TEST_MODE !== "1")("Etapa 4 — autentificare ș
     } finally {
       const members = await prisma.apartmentAssignment.findMany({ where: { apartmentId, environment: "REAL" }, select: { memberId: true } });
       await prisma.$transaction([
+        prisma.allocationRelease.deleteMany({ where: { allocation: { apartmentId, environment: "REAL" } } }),
         prisma.reconciliation.deleteMany({ where: { obligation: { apartmentId, environment: "REAL" } } }),
+        prisma.paymentIdentification.deleteMany({ where: { apartmentId, environment: "REAL" } }),
         ...(statement ? [
           prisma.transaction.deleteMany({ where: { statementId: statement.id } }),
           prisma.statement.delete({ where: { id_environment: { id: statement.id, environment: "REAL" } } }),

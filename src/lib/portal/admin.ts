@@ -1,3 +1,4 @@
+import { lockFinancialEnvironment } from "../reconciliation/lock";
 import type { Prisma } from "../../generated/prisma/client";
 import { lockAdminChanges } from "../account-management";
 import { writeAudit } from "../audit";
@@ -10,6 +11,7 @@ const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 
 async function administrator(db: Prisma.TransactionClient, actorId: string) {
   await lockAdminChanges(db);
+  await lockFinancialEnvironment(db, environment);
   const actor = await db.user.findFirst({
     where: { id: actorId, disabledAt: null, grants: { some: { environment, role: { code: "administrator" } } } },
     select: { id: true },

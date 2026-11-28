@@ -1,3 +1,5 @@
+import { applyImportedAdvances } from "../reconciliation/store";
+import { lockFinancialEnvironment } from "../reconciliation/lock";
 import { writeAudit } from "../audit";
 import { createHash } from "node:crypto";
 import { prisma } from "../prisma";
@@ -51,6 +53,7 @@ export async function saveImport(upload: Upload, actorId: string) {
   const identity = importIdentity(upload);
   try {
     await prisma.$transaction(async (tx) => {
+      await lockFinancialEnvironment(tx, importEnvironment);
       const { bankAccountId, apartments } = await validateImport(upload, tx);
       const imported = await tx.importDocument.create({
         data: { ...identity, filename: name, fileBytes: document.kind === "RESIDENT" ? new Uint8Array(bytes) : null },
@@ -58,7 +61,7 @@ export async function saveImport(upload: Upload, actorId: string) {
 
       const periodEnd = new Date(document.end);
       if (document.kind === "MAINTENANCE" && apartments) {
-        await tx.obligation.createMany({
+        const created = await tx.obligation.createManyAndReturn({
           data: document.rows.map((row) => ({
             environment: importEnvironment,
             apartmentId: apartments.get(stage5ApartmentLabel(row.apartment))!,
@@ -66,7 +69,9 @@ export async function saveImport(upload: Upload, actorId: string) {
             periodEnd,
             amountMinor: row.amount,
           })),
+          select: { id: true },
         });
+        await applyImportedAdvances(tx, created.map(({ id }) => id), actorId);
       }
       if (document.kind === "ASSOCIATION" && bankAccountId) {
         const statement = await tx.statement.create({

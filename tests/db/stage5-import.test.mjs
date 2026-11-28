@@ -18,6 +18,8 @@ beforeAll(async () => {
   ({ parseDocument } = await import("../../src/lib/imports/parse.ts"));
   const { saveImport: persistImport } = await import("../../src/lib/imports/store.ts");
   actorId = (await prisma.user.create({ data: { email: `stage5-${randomUUID()}@p25.test` } })).id;
+  const admin = await prisma.role.findUniqueOrThrow({ where: { code: "administrator" } });
+  await prisma.userRole.createMany({ data: ["DEMO", "REAL"].map((environment) => ({ environment, userId: actorId, roleId: admin.id })) });
   saveImport = (upload) => persistImport(upload, actorId);
   const { stage5ApartmentLabel, stage5BankLabel } = await import("../../src/lib/imports/scope.mjs");
 
@@ -40,7 +42,9 @@ afterAll(async () => {
   const apartment = { environment: "DEMO", label: { startsWith: "Bloc A · Ap." } };
   try {
     await prisma.$transaction([
+      prisma.allocationRelease.deleteMany({ where: { allocation: { transaction: { statement: { bankAccount } } } } }),
       prisma.reconciliation.deleteMany({ where: { environment: "DEMO", transaction: { statement: { bankAccount } } } }),
+      prisma.paymentIdentification.deleteMany({ where: { environment: "DEMO", transaction: { statement: { bankAccount } } } }),
       prisma.transaction.deleteMany({ where: { environment: "DEMO", statement: { bankAccount } } }),
       prisma.statement.deleteMany({ where: { environment: "DEMO", bankAccount } }),
       prisma.bankAccount.deleteMany({ where: bankAccount }),
@@ -49,6 +53,7 @@ afterAll(async () => {
       prisma.importDocument.deleteMany({ where: { environment: "DEMO", scope: { startsWith: "Bloc A" } } }),
       ...(actorId ? [
         prisma.authAuditEvent.deleteMany({ where: { actorId } }),
+        prisma.userRole.deleteMany({ where: { userId: actorId } }),
         prisma.user.delete({ where: { id: actorId } }),
       ] : []),
     ]);
@@ -61,10 +66,10 @@ it("face rollback și lasă documentul importabil dacă scrierea obligațiilor e
   const list = await fixture("intretinere/Intretinere_Ianuarie_2026.xlsx");
   const { saveImport: persistImport } = await import("../../src/lib/imports/store.ts");
   await expect(persistImport(list, randomUUID())).rejects.toMatchObject({ code: "P2003" });
-  expect(await prisma.importDocument.count({ where: { environment: "DEMO" } })).toBe(0);
+  expect(await prisma.importDocument.count({ where: { environment: "DEMO", scope: { startsWith: "Bloc A" } } })).toBe(0);
   list.document.rows.at(-1).amount = 2n ** 63n;
   await expect(saveImport(list)).rejects.toThrow();
-  expect(await prisma.importDocument.count({ where: { environment: "DEMO" } })).toBe(0);
+  expect(await prisma.importDocument.count({ where: { environment: "DEMO", scope: { startsWith: "Bloc A" } } })).toBe(0);
   expect(await prisma.obligation.count({ where: { environment: "DEMO", apartment: { label: { startsWith: "Bloc A · Ap." } } } })).toBe(0);
 });
 
@@ -80,7 +85,7 @@ it("confirmă atomic 12 documente și refuză duplicatele concurente", async () 
       await saveImport(await fixture(`extrase-locatari/${prefix}_${month}_2026.pdf`));
     }
   }
-  const docs = await prisma.importDocument.findMany({ where: { environment: "DEMO" } });
+  const docs = await prisma.importDocument.findMany({ where: { environment: "DEMO", scope: { startsWith: "Bloc A" } } });
   expect(docs).toHaveLength(12);
   const importAudit = await prisma.authAuditEvent.findMany({ where: { actorId, action: "import.confirmed" } });
   expect(importAudit).toHaveLength(12);
@@ -105,7 +110,7 @@ it("reconciliază cele 57 de încasări și păstrează sursele Etapei 5", async
     await import("../../src/lib/reconciliation/store");
   const runAutomaticReconciliation = (environment, month) => automatic(environment, actorId, month);
   const saveManualReconciliation = (environment, transactionId, obligationId) => manualSave(environment, transactionId, obligationId, actorId);
-  const cancelReconciliation = (environment, id) => cancel(environment, id, actorId);
+  const cancelReconciliation = (environment, id) => cancel(environment, id, actorId, undefined, "Corecție verificată");
   const before = await getReconciliationData("DEMO");
   const sourceFilter = { environment: "DEMO", statement: { bankAccount: { label: "Bloc A · Cont DEMO" } } };
   const original = await prisma.transaction.findMany({ where: sourceFilter, orderBy: { id: "asc" } });
@@ -122,7 +127,7 @@ it("reconciliază cele 57 de încasări și păstrează sursele Etapei 5", async
     saveManualReconciliation("DEMO", transaction.id, obligation.id),
   ]);
   expect(attempts.filter((attempt) => attempt.status === "fulfilled")).toHaveLength(1);
-  const manual = await prisma.reconciliation.findUniqueOrThrow({ where: { transactionId_environment: { transactionId: transaction.id, environment: "DEMO" } } });
+  const manual = await prisma.reconciliation.findFirstOrThrow({ where: { transactionId: transaction.id, environment: "DEMO" } });
 
   expect(await runAutomaticReconciliation("REAL")).toBe(0);
   expect(await runAutomaticReconciliation("DEMO", "2026-01")).toBe(18);
@@ -133,14 +138,15 @@ it("reconciliază cele 57 de încasări și păstrează sursele Etapei 5", async
   expect(await prisma.reconciliation.findUnique({ where: { id: manual.id } })).toEqual(manual);
   await expect(cancelReconciliation("REAL", manual.id)).rejects.toThrow();
   await cancelReconciliation("DEMO", manual.id);
-  expect(await runAutomaticReconciliation("DEMO", "2026-01")).toBe(1);
+  expect(await runAutomaticReconciliation("DEMO", "2026-01")).toBe(0);
+  await manualSave("DEMO", transaction.id, obligation.id, actorId, transaction.amountMinor, "Realocare după corecție");
   await expect(cancelReconciliation("DEMO", manual.id)).rejects.toThrow();
 
   const after = await getReconciliationData("DEMO");
   const relevant = after.rows.filter((row) => row.statement.bankAccount.label === "Bloc A · Cont DEMO");
   const reconciled = relevant.filter((row) => row.reconciliation);
   expect(reconciled).toHaveLength(57);
-  expect(reconciled.every((row) => row.reconciliation.score === 100 && row.reconciliation.explanation)).toBe(true);
+  expect(reconciled.filter((row) => row.reconciliation.score === 100 && row.reconciliation.explanation)).toHaveLength(56);
   expect(reconciled.reduce((sum, row) => sum + row.amountMinor, 0n)).toBe(2811390n);
   expect(relevant.filter((row) => row.amountMinor > 0n && !row.reconciliation)).toHaveLength(0);
   expect(relevant.filter((row) => row.amountMinor <= 0n)).toHaveLength(18);
@@ -151,7 +157,7 @@ it("reconciliază cele 57 de încasări și păstrează sursele Etapei 5", async
 it("permite asocierea manuală REAL și respinge relațiile între medii la nivelul bazei", async () => {
   const { saveManualReconciliation: manualSave, cancelReconciliation: cancel } = await import("../../src/lib/reconciliation/store");
   const saveManualReconciliation = (environment, transactionId, obligationId) => manualSave(environment, transactionId, obligationId, actorId);
-  const cancelReconciliation = (environment, id) => cancel(environment, id, actorId);
+  const cancelReconciliation = (environment, id) => cancel(environment, id, actorId, undefined, "Corecție verificată");
   const environment = "REAL";
   const periodStart = new Date("2026-01-01");
   const periodEnd = new Date("2026-01-31");
@@ -167,16 +173,18 @@ it("permite asocierea manuală REAL și respinge relațiile între medii la nive
   try {
     const demoObligation = await prisma.obligation.findFirstOrThrow({ where: { environment: "DEMO" } });
     await expect(prisma.reconciliation.create({
-      data: { environment, transactionId: transaction.id, obligationId: demoObligation.id },
+      data: { environment, transactionId: transaction.id, obligationId: demoObligation.id, apartmentId: apartment.id, amountMinor: transaction.amountMinor, effectiveAt: transaction.bookedAt },
     })).rejects.toMatchObject({ code: "P2003" });
     await expect(saveManualReconciliation("DEMO", transaction.id, obligation.id)).rejects.toThrow();
     await saveManualReconciliation(environment, transaction.id, obligation.id);
     const association = await prisma.reconciliation.findFirstOrThrow({ where: { environment, transactionId: transaction.id } });
     await cancelReconciliation(environment, association.id);
-    expect(await prisma.reconciliation.count({ where: { environment, transactionId: transaction.id } })).toBe(0);
+    expect(await prisma.allocationRelease.findFirst({ where: { allocationId: association.id } })).toMatchObject({ amountMinor: transaction.amountMinor });
   } finally {
     await prisma.$transaction([
+      prisma.allocationRelease.deleteMany({ where: { allocation: { transactionId: transaction.id, environment } } }),
       prisma.reconciliation.deleteMany({ where: { environment, transactionId: transaction.id } }),
+      prisma.paymentIdentification.deleteMany({ where: { environment, transactionId: transaction.id } }),
       prisma.transaction.delete({ where: { id_environment: { id: transaction.id, environment } } }),
       prisma.statement.delete({ where: { id_environment: { id: statement.id, environment } } }),
       prisma.obligation.delete({ where: { id_environment: { id: obligation.id, environment } } }),
@@ -214,10 +222,10 @@ it("raportează rulajele DEMO confirmate din extrasele importate", async () => {
   // The isolated database can contain unrelated teaching obligations. The Bloc A list remains fully paid.
   const settled = await prisma.obligation.findMany({
     where: { environment: "DEMO", apartment: { label: { startsWith: "Bloc A · Ap." } } },
-    include: { reconciliations: { include: { transaction: true } } },
+    include: { reconciliations: { include: { releases: true } } },
   });
   expect(settled.reduce((sum, obligation) => sum + obligation.amountMinor -
-    obligation.reconciliations.reduce((paid, association) => paid + association.transaction.amountMinor, 0n), 0n)).toBe(0n);
+    obligation.reconciliations.reduce((paid, allocation) => paid + allocation.amountMinor - allocation.releases.reduce((released, item) => released + item.amountMinor, 0n), 0n), 0n)).toBe(0n);
   const { document: february } = await report("financiar", "2026-02");
   expect(february.tables[0].rows).toContainEqual(["Sold final din extras", "4.980,00 RON"]);
   expect(february.tables[0].rows).toContainEqual(["Tranzacții", "25 · 19 încasări · 6 ieșiri"]);

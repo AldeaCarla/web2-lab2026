@@ -1,3 +1,4 @@
+import { allocationPayments, availableTranches } from "./reconciliation/allocation-history";
 import { dashboardMetrics } from "./dashboard-presentation";
 import { reportObligation } from "./reports/model";
 import { prisma } from "./prisma";
@@ -87,13 +88,20 @@ export async function getDemoDashboardMetrics(selection: string, asOf = new Date
       where: { environment: "DEMO" },
       select: {
         amountMinor: true, periodStart: true,
-        reconciliations: { select: { transaction: { select: { amountMinor: true, bookedAt: true } } } },
+        reconciliations: { include: { releases: true } },
       },
     });
     const balances = obligations.map(({ amountMinor, periodStart, reconciliations }) => ({
       amountMinor, periodStart,
-      ...reportObligation(amountMinor, null, null, reconciliations.map(({ transaction }) => transaction), asOf),
+      ...reportObligation(amountMinor, null, null, allocationPayments(reconciliations, asOf), asOf),
     }));
-    return dashboardMetrics(statements, balances, selection);
+    const advances = await db.transaction.findMany({
+      where: { environment: "DEMO", identification: { isNot: null }, OR: [{ wrongTransferAt: null }, { wrongTransferAt: { gt: asOf } }], amountMinor: { gt: BigInt(0) }, bookedAt: { lte: asOf } },
+      include: { reconciliations: { include: { releases: true } }, returns: true },
+    });
+    const advanceMinor = advances.reduce((sum, row) =>
+      availableTranches(row.amountMinor, row.bookedAt, row.reconciliations, row.returns, asOf)
+        .reduce((total, item) => total + item.amountMinor, sum), BigInt(0));
+    return { ...dashboardMetrics(statements, balances, selection), advanceMinor };
   }, { isolationLevel: "RepeatableRead" });
 }

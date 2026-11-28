@@ -5,6 +5,8 @@
 > Changing an approved decision requires the user's approval.
 <!-- graffino-agentic:end -->
 
+Deciziile D-019 și D-020 sunt detaliate în [Reconciliere avansată](decisions/reconciliation.md).
+
 ## Index
 - D-001 · Stack-ul aplicației
 - D-002 · Precizia sumelor monetare
@@ -24,6 +26,10 @@
 - D-016 · Portal de membru REAL și audit pe domenii
 - D-017 · Identitate vizuală comună și dashboard DEMO
 - D-018 · Formate bancare sintetice și deduplicare pe cont
+
+### [Reconciliation](decisions/reconciliation.md)
+- D-019 · Date efective pentru alocări și realocări
+- D-020 · Potrivire avansată și alocări pe tranșe
 
 ---
 

@@ -144,15 +144,19 @@ model UserRole {
 }
 
 model Apartment {
-  id          String   @default(uuid()) @db.Uuid
+  id          String      @default(uuid()) @db.Uuid
   environment Environment
   label       String
-  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  code        String      @default(dbgenerated("gen_random_uuid()::text"))
+  createdAt   DateTime    @default(now()) @db.Timestamptz(6)
 
-  assignments ApartmentAssignment[]
-  obligations Obligation[]
+  assignments     ApartmentAssignment[]
+  obligations     Obligation[]
+  identifications PaymentIdentification[]
+  ibanRules       ApartmentIbanRule[]
 
   @@id([id, environment])
+  @@unique([environment, code])
   @@index([environment, label])
 }
 
@@ -234,23 +238,28 @@ model Statement {
 }
 
 model Transaction {
-  id          String   @default(uuid()) @db.Uuid
-  environment Environment
-  statementId String   @db.Uuid
-  bookedAt    DateTime @db.Timestamptz(6)
-  description String?
-  amountMinor BigInt
-  bankAccountId String? @db.Uuid
-  bankIdNamespace String?
+  id                String      @default(uuid()) @db.Uuid
+  environment       Environment
+  statementId       String      @db.Uuid
+  bookedAt          DateTime    @db.Timestamptz(6)
+  description       String?
+  amountMinor       BigInt
+  bankAccountId     String?     @db.Uuid
+  bankIdNamespace   String?
   bankTransactionId String?
-  reference String?
-  fingerprint String? @db.Char(64)
-  payerName String?
-  payerIban String?
-  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  reference         String?
+  fingerprint       String?     @db.Char(64)
+  payerName         String?
+  payerIban         String?
+  createdAt         DateTime    @default(now()) @db.Timestamptz(6)
 
-  statement Statement @relation(fields: [statementId, environment], references: [id, environment], onDelete: Restrict)
-  reconciliation Reconciliation?
+  statement       Statement              @relation(fields: [statementId, environment], references: [id, environment], onDelete: Restrict)
+  reconciliations Reconciliation[]
+  identification  PaymentIdentification?
+  returns         BankReturn[]           @relation("ReturnedCredit")
+  returnDebit     BankReturn?            @relation("ReturnDebit")
+  returnPending   Boolean                @default(false)
+  wrongTransferAt DateTime?              @db.Timestamptz(6)
   bankOccurrences BankImportRow[]
 
   @@id([id, environment])
@@ -260,19 +269,20 @@ model Transaction {
 }
 
 model Obligation {
-  id          String   @default(uuid()) @db.Uuid
+  id          String      @default(uuid()) @db.Uuid
   environment Environment
-  apartmentId String   @db.Uuid
-  periodStart DateTime @db.Date
-  periodEnd   DateTime @db.Date
-  dueAt       DateTime? @db.Date
+  apartmentId String      @db.Uuid
+  periodStart DateTime    @db.Date
+  periodEnd   DateTime    @db.Date
+  dueAt       DateTime?   @db.Date
   amountMinor BigInt
-  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  createdAt   DateTime    @default(now()) @db.Timestamptz(6)
 
-  apartment Apartment @relation(fields: [apartmentId, environment], references: [id, environment], onDelete: Restrict)
+  apartment       Apartment        @relation(fields: [apartmentId, environment], references: [id, environment], onDelete: Restrict)
   reconciliations Reconciliation[]
 
   @@id([id, environment])
+  @@unique([id, environment, apartmentId])
   @@index([environment, apartmentId, periodStart])
 }
 
@@ -336,22 +346,91 @@ model BankImportRow {
   @@index([transactionId, environment])
 }
 
+model PaymentIdentification {
+  transactionId String      @db.Uuid
+  environment   Environment
+  apartmentId   String      @db.Uuid
+  score         Int?
+  explanation   String?
+  confirmedAt   DateTime    @default(now()) @db.Timestamptz(6)
+
+  transaction Transaction      @relation(fields: [transactionId, environment], references: [id, environment], onDelete: Restrict)
+  apartment   Apartment        @relation(fields: [apartmentId, environment], references: [id, environment], onDelete: Restrict)
+  allocations Reconciliation[]
+
+  @@id([transactionId, environment])
+  @@unique([transactionId, environment, apartmentId])
+  @@index([environment, apartmentId])
+}
+
 model Reconciliation {
   id            String      @id @default(uuid()) @db.Uuid
   environment   Environment
   transactionId String      @db.Uuid
   obligationId  String      @db.Uuid
+  apartmentId   String      @db.Uuid
+  amountMinor   BigInt
+  effectiveAt   DateTime    @db.Timestamptz(6)
   score         Int?
   explanation   String?
   createdAt     DateTime    @default(now()) @db.Timestamptz(6)
 
-  transaction Transaction @relation(fields: [transactionId, environment], references: [id, environment], onDelete: Restrict)
-  obligation  Obligation  @relation(fields: [obligationId, environment], references: [id, environment], onDelete: Restrict)
+  transaction    Transaction           @relation(fields: [transactionId, environment], references: [id, environment], onDelete: Restrict)
+  obligation     Obligation            @relation(fields: [obligationId, environment, apartmentId], references: [id, environment, apartmentId], onDelete: Restrict)
+  identification PaymentIdentification @relation(fields: [transactionId, environment, apartmentId], references: [transactionId, environment, apartmentId], onDelete: Restrict)
+  releases       AllocationRelease[]
 
-  @@unique([transactionId, environment])
+  @@unique([id, environment])
+  @@index([transactionId, environment])
   @@index([obligationId, environment])
 }
 
+model AllocationRelease {
+  id           String         @id @default(uuid()) @db.Uuid
+  allocationId String         @db.Uuid
+  environment  Environment
+  amountMinor  BigInt
+  effectiveAt  DateTime       @db.Timestamptz(6)
+  reason       String
+  allocation   Reconciliation @relation(fields: [allocationId, environment], references: [id, environment], onDelete: Restrict)
+
+  @@index([allocationId, environment])
+}
+
+model BankReturn {
+  debitId     String      @db.Uuid
+  environment Environment
+  creditId    String      @db.Uuid
+  amountMinor BigInt
+  effectiveAt DateTime    @db.Timestamptz(6)
+  reason      String
+  credit      Transaction @relation("ReturnedCredit", fields: [creditId, environment], references: [id, environment], onDelete: Restrict)
+  debit       Transaction @relation("ReturnDebit", fields: [debitId, environment], references: [id, environment], onDelete: Restrict)
+
+  @@id([debitId, environment])
+  @@index([creditId, environment])
+}
+
+model ReconciliationSetting {
+  environment        Environment @id
+  automaticThreshold Int         @default(95)
+  manualThreshold    Int         @default(60)
+  newestFirst        Boolean     @default(false)
+}
+
+model ApartmentIbanRule {
+  id          String      @id @default(uuid()) @db.Uuid
+  environment Environment
+  apartmentId String      @db.Uuid
+  digest      String      @db.Char(64)
+  masked      String
+  createdAt   DateTime    @default(now()) @db.Timestamptz(6)
+  disabledAt  DateTime?   @db.Timestamptz(6)
+  apartment   Apartment   @relation(fields: [apartmentId, environment], references: [id, environment], onDelete: Restrict)
+
+  @@index([environment, digest])
+  @@index([environment, apartmentId])
+}
 
 model PenaltySetting {
   environment      Environment @id

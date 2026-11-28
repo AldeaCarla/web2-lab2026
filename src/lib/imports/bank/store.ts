@@ -1,3 +1,4 @@
+import { lockFinancialEnvironment } from "../../reconciliation/lock";
 import { createHash, randomUUID } from "node:crypto";
 import type { Prisma } from "../../../generated/prisma/client";
 import { writeAudit } from "../../audit";
@@ -70,6 +71,7 @@ export async function confirmBankImport(upload: BankUpload, actorId: string, dec
   const sha256 = digest(upload.bytes);
   try {
     return await prisma.$transaction(async db => {
+      await lockFinancialEnvironment(db, environment);
       const account = await accountFor(db, document.account);
       await db.$queryRaw`SELECT id FROM "BankAccount" WHERE id=${account.id}::uuid AND environment=${environment}::"Environment" FOR UPDATE`;
       const current = await state(db, account.id, sha256);
