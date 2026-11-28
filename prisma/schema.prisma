@@ -214,6 +214,7 @@ model Transaction {
   createdAt   DateTime @default(now()) @db.Timestamptz(6)
 
   statement Statement @relation(fields: [statementId, environment], references: [id, environment], onDelete: Restrict)
+  reconciliation Reconciliation?
 
   @@id([id, environment])
   @@index([environment, statementId, bookedAt])
@@ -229,6 +230,7 @@ model Obligation {
   createdAt   DateTime @default(now()) @db.Timestamptz(6)
 
   apartment Apartment @relation(fields: [apartmentId, environment], references: [id, environment], onDelete: Restrict)
+  reconciliation Reconciliation?
 
   @@id([id, environment])
   @@index([environment, apartmentId, periodStart])
@@ -254,4 +256,20 @@ enum ImportDocumentKind {
   MAINTENANCE
   ASSOCIATION
   RESIDENT
+}
+
+model Reconciliation {
+  id            String      @id @default(uuid()) @db.Uuid
+  environment   Environment
+  transactionId String      @db.Uuid
+  obligationId  String      @db.Uuid
+  score         Int?
+  explanation   String?
+  createdAt     DateTime    @default(now()) @db.Timestamptz(6)
+
+  transaction Transaction @relation(fields: [transactionId, environment], references: [id, environment], onDelete: Restrict)
+  obligation  Obligation  @relation(fields: [obligationId, environment], references: [id, environment], onDelete: Restrict)
+
+  @@unique([transactionId, environment])
+  @@unique([obligationId, environment])
 }

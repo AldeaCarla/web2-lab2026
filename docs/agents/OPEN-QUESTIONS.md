@@ -80,6 +80,7 @@
 - **Blocks:** Acceptarea automată a potrivirilor fără revizuire manuală.
 - **Who answers:** User
 - **Options, impact, information needed:** Prag de acceptare automată configurat, sugestii doar pentru aprobare manuală sau revizuire manuală integrală. Impactul este riscul de asociere greșită versus volumul manual; sunt necesare exemple reale anonimizate și rata de eroare acceptabilă. Documentul Etapei 1 descrie și contractul de potrivire.
+- **Limită aprobată pentru DEMO:** D-013 stabilește regula exactă și unică, cu scor 100. Acceptarea automată în REAL rămâne deschisă.
 
 ## Q-010 · Formatul real al listei de plată
 - **Status:** open

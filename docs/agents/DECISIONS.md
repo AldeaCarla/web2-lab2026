@@ -18,6 +18,7 @@
 - D-010 · Fără contabilizarea dublă a plăților către furnizori
 - D-011 · Sesiune persistentă cu limita tehnică de 400 de zile
 - D-012 · Import didactic Bloc A
+- D-013 · Reconciliere exactă între încasare și obligație
 
 ---
 
@@ -92,3 +93,9 @@
 - **Rule:** Etapa 5 este limitată la DEMO, Blocul A, apartamentele 1–19 și lunile ianuarie–martie 2026. Administratorul și casierul încarcă, previzualizează, validează și confirmă liste Excel și extrase PDF în structurile didactice aprobate. Listele furnizează o obligație lunară per apartament, numai extrasele asociației furnizează tranzacții, iar extrasele locatarilor se păstrează ca justificative. Duplicatele sunt respinse după SHA-256 și după tip, obiect și lună în mediul activ. Configurarea locală folosește o bază DEMO nouă și păstrează baza anterioară și serviciul separat p25_test. OCR, alte formate bancare și gestionarea contractelor și facturilor furnizorilor sunt în afara Etapei 5.
 - **Why:** Tema universitară poate demonstra complet importul și soldurile, cu un set controlat de documente și fără dublarea încasărilor.
 - **Evidence:** Deciziile utilizatorului pentru Etapa 5 și aprobarea verificării celor 12 documente și a metodei minimale de import, 2026-11-28.
+
+## D-013 · Reconciliere exactă între încasare și obligație
+- **Status:** approved
+- **Rule:** Administratorul și casierul pot reconcilia încasări în mediul autorizat. Fiecare încasare poate fi asociată unei singure obligații de aceeași valoare, iar o obligație poate avea o singură asociere activă. Automatizarea păstrează asocierile confirmate și acceptă doar o potrivire unică în ambele direcții după apartament, lună și sumă. Numai în scenariul Bloc A DEMO, luna extrasului servește drept lună de întreținere. Pentru asocierile automate se păstrează explicația și scorul exact de 100. Debitele sunt neaplicabile, încasările fără asociere sunt nereconciliate, iar cele asociate sunt reconciliate. Asocierea manuală și anularea operează exclusiv asupra legăturii. Documentele și tranzacțiile sursă se păstrează.
+- **Why:** Fluxul poate fi demonstrat cu o regulă transparentă și o singură asociere per obligație, cu revizuire manuală a cazurilor incerte.
+- **Evidence:** Deciziile aprobate pentru Etapa 6 și aprobarea explicită a planului minimal și a lunii extrasului pentru Bloc A DEMO, 2026-11-28.

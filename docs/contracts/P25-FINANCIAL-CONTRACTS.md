@@ -94,7 +94,7 @@ Acestea sunt reguli de lucru pentru revizuire. Marcajul „propus” nu reprezin
 
 ## 4. Potrivirea cu schema actuală
 
-Tabelul descrie schema Prisma și migrările aplicabile până la Etapa 5. Importul implementat este limitat la setul didactic din D-012.
+Tabelul descrie schema Prisma și migrările aplicabile până la Etapa 6. Importul didactic și reconcilierea sunt descrise în D-012 și D-013.
 
 | Domeniu/contract | Ce există | Lacună față de contract |
 |---|---|---|
@@ -104,7 +104,7 @@ Tabelul descrie schema Prisma și migrările aplicabile până la Etapa 5. Impor
 | Furnizori/facturi/cheltuieli | Nu există entități | Lipsesc furnizori, facturi, categorii, documente, plăți, solduri, corecții și legături bancare (Q-015). |
 | Bancă/import | `BankAccount`, `Statement`, `Transaction` și `ImportDocument` sunt limitate pe mediu. Importul didactic salvează soldurile, suma cu semn, descrierea și înregistrarea unică a documentului. PDF-urile locatarilor se păstrează ca justificative. | Formatele, identificatorii și politica generală de deduplicare pentru extrase reale rămân deschise (Q-004/Q-012). |
 | Alocări/plăți | Niciun model de alocare sau plată | Lipsesc legăturile tranzacție–obligație, plăți către furnizori–facturi, limitarea sumei, soldul nealocat și auditul corecțiilor (Q-008/Q-015). |
-| Potriviri | Niciun model de sugestie/decizie | Lipsesc scorul, explicația, deciziile revizuibile și pragul (D-004/Q-009). |
+| Potriviri | `Reconciliation` stochează asocierea unică între încasare și obligație în același mediu. Potrivirile automate Bloc A DEMO păstrează scorul și explicația. Asocierea poate fi anulată. | Politica de acceptare automată pentru REAL rămâne deschisă (Q-009). |
 | Penalități | Niciun model | Lipsesc versiunea regulii, evaluarea, baza/suma, auditul și legătura la corecții (D-005/Q-005–Q-007/Q-014). |
 | Rapoarte/reconciliere | Niciun model `ReconciliationRun`; D-008 este constrângere de produs | Lipsesc snapshot-ul, diferența, proveniența componentelor și integrarea cheltuielilor fără dublare (Q-004/Q-015). |
 | Audit | Niciun model de audit | Lipsesc actorul, evenimentul și traseul corecțiilor; conținutul/retentia trebuie corelate cu Q-011/Q-014/Q-015. |

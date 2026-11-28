@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import { SignOutButton } from "./sign-out-button";
 import { getAccountsForAdministrator } from "../lib/account-queries";
 import { AccountsPanel } from "./admin/accounts-panel";
+import { canReconcile } from "../lib/reconciliation/access";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,7 @@ function DashboardFrame({ children }: { children: React.ReactNode }) {
             Dashboard
           </a>
           <Link className="rounded-xl px-4 py-3 text-slate-700 hover:bg-slate-100" href="/importuri">Import documente</Link>
-          <span className="rounded-xl px-4 py-3 text-slate-500">Potriviri</span>
+          <Link className="rounded-xl px-4 py-3 text-slate-700 hover:bg-slate-100" href="/reconciliere">Reconciliere</Link>
           <span className="rounded-xl px-4 py-3 text-slate-500">Obligații</span>
           <span className="rounded-xl px-4 py-3 text-slate-500">Apartamente</span>
           <span className="rounded-xl px-4 py-3 text-slate-500">Rapoarte</span>
@@ -70,7 +71,10 @@ function Metric({ label, value, detail }: { label: string; value: string; detail
 export default async function Home() {
   const context = await requireEnvironmentAccess("DEMO");
   if (!context) redirect("/login");
-  const adminAccounts = context.roles.includes("administrator") ? await getAccountsForAdministrator() : null;
+  const [adminAccounts, realReconciliation] = await Promise.all([
+    context.roles.includes("administrator") ? getAccountsForAdministrator() : null,
+    canReconcile("REAL"),
+  ]);
   let summary;
 
   try {
@@ -157,7 +161,11 @@ export default async function Home() {
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold text-slate-950">Importuri Bloc A</h2>
-              <Link className="text-sm font-semibold text-blue-800 underline" href="/importuri">Import documente</Link>
+              <div className="flex flex-wrap gap-3 text-sm font-semibold text-blue-800 underline">
+                <Link href="/importuri">Import documente</Link>
+                <Link href="/reconciliere">Reconciliere DEMO</Link>
+                {realReconciliation && <Link href="/real/reconciliere">Reconciliere REAL</Link>}
+              </div>
             </div>
             <dl className="mt-4 grid gap-3 text-sm">
               <div className="flex justify-between gap-2"><dt>Documente justificative</dt><dd>{summary.evidenceCount}</dd></div>
