@@ -164,3 +164,37 @@ it("permite asocierea manuală REAL și respinge relațiile între medii la nive
     ]);
   }
 });
+
+it("raportează rulajele DEMO confirmate din extrasele importate", async () => {
+  const { loadReport } = await import("../../src/lib/reports/data");
+  const association = "Asociația Bloc A";
+  const date = new Date("2026-11-28T00:00:00Z");
+  const report = (kind, month) => loadReport("DEMO", { kind, month }, association, date);
+  const { document: reconciliation } = await report("reconciliere", "toate");
+  expect(reconciliation.tables[0].rows).toEqual([
+    ["Sold inițial", "5.000,00 RON"],
+    ["Încasări", "28.113,90 RON"],
+    ["Ieșiri", "28.143,90 RON"],
+    ["Sold final din extras", "4.970,00 RON"],
+    ["Diferență de reconciliere", "0,00 RON"],
+    ["Starea soldului", "Sold confirmat"],
+    ["Tranzacții", "75 · 57 încasări · 18 ieșiri"],
+    ["Încasări nereconciliate", "0"],
+  ]);
+  expect(reconciliation.tables[1].rows).toHaveLength(75);
+  const { document: finances } = await report("financiar", "toate");
+  expect(finances.tables[0].rows).toEqual(reconciliation.tables[0].rows.slice(0, -1));
+  expect(finances.tables[1].rows).toContainEqual(["Comisioane bancare", "30,00 RON"]);
+  expect(finances.tables[1].rows).toContainEqual(["Total ieșiri", "28.143,90 RON"]);
+  const { document: february } = await report("financiar", "2026-02");
+  expect(february.tables[0].rows).toContainEqual(["Sold final din extras", "4.980,00 RON"]);
+  expect(february.tables[0].rows).toContainEqual(["Tranzacții", "25 · 19 încasări · 6 ieșiri"]);
+  const { document: maintenance } = await report("intretinere", "2026-02");
+  const blocA = maintenance.tables[0].rows.filter((row) => row[1].startsWith("Bloc A · Ap."));
+  expect(blocA).toHaveLength(19);
+  for (const [, , owed, paid, remaining, penalty] of blocA) {
+    expect(paid).toBe(owed);
+    expect(remaining).toBe("0,00 RON");
+    expect(penalty).toBe("Necalculată");
+  }
+});

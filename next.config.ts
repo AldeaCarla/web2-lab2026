@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["pdfjs-dist"],
+  outputFileTracingIncludes: { "/api/reports/*": ["./src/lib/reports/fonts/NotoSans-Regular.ttf"] },
+  serverExternalPackages: ["pdfjs-dist", "pdfkit"],
 };
 
 export default nextConfig;

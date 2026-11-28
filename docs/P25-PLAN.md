@@ -1,6 +1,6 @@
 # P25 — Plan de implementare
 
-**Status:** planul oficial BUILD GENERAL P25 este aprobat. Etapele 0–4 sunt încheiate și importul didactic din Etapa 5 este implementat. Etapa 2 și modelul din `P25-DATA-MODEL-PROPOSAL.md` sunt acceptate ca bază de proiectare, dar modelul rămâne propunere și nu este schema definitivă implementată în baza de date. Fundația existentă include schema inițială, serviciu PostgreSQL de test izolat, seed DEMO, fișiere fictive, dashboard-ul DS-001 și autentificarea/administrarea conturilor din Etapa 4. Etapa 5 adaugă importul didactic aprobat în D-012. Reconcilierea, cheltuielile și celelalte fluxuri de business urmează în etapele ulterioare. Implementarea continuă numai în ordinea etapelor de mai jos.
+**Status:** planul oficial BUILD GENERAL P25 este aprobat. Etapele 0–8 sunt încheiate, inclusiv verificarea manuală a rapoartelor web și PDF. Modelul Etapei 2 rămâne o bază de proiectare. Schema implementată, regulile aprobate și funcțiile amânate sunt descrise în etapele de mai jos.
 
 **Scop:** aplicație web pentru o singură asociație per instalare, fără multi-tenancy. P25 gestionează importul extraselor, tranzacțiile, obligațiile și plățile, modulul complet de cheltuieli, reconcilierea, penalitățile configurabile, rapoartele și portalul membrilor.
 
@@ -55,7 +55,7 @@ Rutele de mai jos sunt grupări de lucru, nu contracte API aprobate. Contractele
 - `/api/reconciliation` — tranzacții, sugestii explicabile și decizii manuale.
 - `/api/allocations` — alocarea și revizuirea plăților.
 - `/api/penalties` — calcul pe baza regulilor configurate.
-- `/api/reports` — datele și generarea PDF pentru lista de plată și raportul de reconciliere.
+- `/api/reports` — exportul PDF autorizat pentru lista de întreținere, raportul de reconciliere și raportul financiar.
 - `/api/member` — datele accesibile membrului autentificat.
 
 Toate operațiile cu date verifică autorizarea și mediul pe server.
@@ -69,14 +69,14 @@ Toate operațiile cu date verifică autorizarea și mediul pe server.
 5. Cazurile incerte ajung la revizuire manuală.
 6. Administratorul și casierul confirmă asocierile și alocă manual încasări parțiale conform D-014. Avansurile, supraplățile și împărțirea unei încasări sunt amânate.
 7. Etapa 7 afișează cheltuielile identificate din extrasele bancare. Modulul complet de cheltuieli rămâne în scopul general, cu funcțiile enumerate la această etapă amânate.
-8. Sistemul calculează penalitățile din reguli configurate și generează rapoarte, inclusiv rapoarte de cheltuieli și documente justificative.
+8. Administratorul și casierul consultă cele trei rapoarte și descarcă PDF. Raportul financiar include cheltuielile bancare pe categorii. Documentele justificative rămân în fluxul de import.
 9. Membrul autentificat își poate accesa numai informațiile proprii.
 
 ## Testare
 
 - **Vitest, unitar:** parsere și validări, chei de deduplicare, sume în bani întregi, scoruri și explicații de potrivire, alocări, penalități și ecuația soldului.
 - **Vitest, integrare:** import tranzacțional și idempotent, relații și constrângeri Prisma, separarea DEMO/REAL, verificări de rol și acces la date.
-- **Playwright, E2E:** previzualizare și confirmare import, revizuire manuală, generarea rapoartelor și portalul membrului cu acces limitat.
+- **Playwright, E2E:** previzualizare și confirmare import, revizuire manuală, generarea rapoartelor și portalul membrului cu acces limitat. În Etapa 8, D-015 se verifică prin infrastructura de testare existentă și probă în browser. Configurarea Playwright rămâne pentru etapa de testare și livrare.
 - Testele de business trebuie să acopere și cazurile-limită ale fiecărei reguli importante.
 
 Raportul de reconciliere trebuie să închidă exact: **sold inițial + încasări − cheltuieli = sold final**.
@@ -102,7 +102,7 @@ Raportul de reconciliere trebuie să închidă exact: **sold inițial + încasă
 5. **Import documente didactice:** Blocul A, apartamentele 1–19, ianuarie–martie 2026. Administratorul și casierul pot valida și confirma 3 liste Excel, 3 extrase PDF ale asociației și 6 justificative PDF ale locatarilor. Importul este atomic și idempotent. Numai extrasele asociației generează tranzacții. Scenariul folosește baza locală separată `p25_demo_stage5`. Vezi [ghidul Etapei 5](demo/STAGE5-IMPORT.md) și D-012. Formatele și cheile reale rămân deschise în Q-004 și Q-012.
 6. **Reconciliere:** potrivire exactă și unică după apartament, lună și sumă în scenariul Bloc A DEMO, cu explicație și scor. Un singur ecran permite filtrarea, asocierea manuală și anularea. Regulile învățate și criteriile după nume sau IBAN sunt în afara Etapei 6. Vezi D-013 și [ghidul de reconciliere](demo/STAGE6-RECONCILIATION.md).
 7. **Alocări, cheltuieli și penalități:** mai multe încasări alocate manual unei obligații, principal datorat/achitat/rămas, ieșiri bancare grupate pe lună și categorie și penalitate estimată separat în DEMO, conform D-014. Sunt amânate avansurile, supraplățile, împărțirea unei încasări între obligații, registrul furnizorilor, contractele, facturile și evidența facturilor neachitate. Vezi [ghidul Etapei 7](demo/STAGE7-FINANCES.md).
-8. **Rapoarte:** lista de plată PDF, raport de reconciliere și rapoarte de cheltuieli; soldul se închide exact.
+8. **Rapoarte — închis:** lista de întreținere, raportul de reconciliere și raportul financiar cu ieșiri pe categorii, pentru o lună disponibilă sau toate lunile. Acces administrator/casier, ecran comun și export PDF A4 generat la cerere. D-008 se verifică exact pe cont. D-015 fixează comportamentul pentru extrase discontinue, denumirile asociației și separarea DEMO/REAL. Vezi [ghidul Etapei 8](demo/STAGE8-REPORTS.md).
 9. **Portal membri și audit:** portal membru, audit, separare DEMO/REAL și acces numai la datele permise într-o instalare pentru o singură asociație. Autorizarea server-side și sesiunile sunt stabilite în Etapa 4; Q-018 continuă să blocheze regulile de asociere membru–cont.
 10. **Testare și livrare:** teste Vitest și Playwright, GitHub Actions, Docker și documentație. Deploy-ul necesită o aprobare separată.
 

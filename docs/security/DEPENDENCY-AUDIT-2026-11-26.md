@@ -36,3 +36,9 @@ Aceste observații descriu configurația curentă și nu elimină vulnerabilită
 ## Remedieri
 
 Nu s-a rulat `npm audit fix`, nu s-au actualizat dependențele și nu s-au schimbat manifestul sau lockfile-ul ca parte a acestei documentări. Raportul npm indica opțiuni de remediere disponibile, inclusiv o versiune Prisma non-major; acestea nu au fost aplicate.
+
+## Verificare Etapa 8
+
+Auditul după adăugarea `pdfkit@0.21.0` și `@types/pdfkit@0.17.7` a raportat aceleași 12 intrări și aceleași cinci advisories ca mai sus, fără intrări pentru PDFKit, tipurile sale sau dependențele nou introduse. PDFKit rulează pe server și încorporează fontul Noto Sans din repository. Instalarea npm a afișat incompatibilitățile existente dintre versiunile declarate de pluginurile ESLint din `eslint-config-next` și ESLint 10. Auditul nu a aplicat remedieri automate.
+
+Auditul cu `npm audit --omit=dev --json` a raportat cinci intrări `high` pe ramura Prisma, inclusiv dependențele tranzitive descrise mai sus.

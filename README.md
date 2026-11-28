@@ -1,6 +1,6 @@
 # P25 – Reconciliere bancară
 
-P25 este o aplicație web pentru o singură asociație per instalare. Etapele 0–7 includ fundația PostgreSQL/Prisma, datele și dashboardul DEMO, autentificarea cu autorizare pe server și importul didactic Excel/PDF pentru Blocul A și reconcilierea încasărilor. Datele DEMO sunt fictive și strict separate de REAL.
+P25 este o aplicație web pentru o singură asociație per instalare. Etapele 0–8 includ fundația PostgreSQL/Prisma, datele și dashboardul DEMO, autentificarea cu autorizare pe server și importul didactic Excel/PDF pentru Blocul A reconcilierea încasărilor și cele trei rapoarte web/PDF. Datele DEMO sunt fictive și strict separate de REAL.
 
 Pentru instalarea locală și demonstrarea importului celor 12 documente, urmează [ghidul Etapei 5](docs/demo/STAGE5-IMPORT.md). Demonstrația folosește baza nouă `p25_demo_stage5`, alături de baza existentă și serviciul de test izolat.
 
@@ -14,7 +14,7 @@ Modelul Etapei 2 rămâne o bază de proiectare. Pentru verificarea reconcilieri
 - Docker Compose pentru PostgreSQL local
 - Vitest pentru testele de integrare ale bazei de date
 - ESLint și TypeScript pentru verificări
-- Playwright, GitHub Actions și generarea PDF sunt în stack-ul aprobat P25, dar nu sunt încă configurate.
+- Generarea PDF pe server folosește PDFKit și fontul Noto Sans încorporat. Playwright și GitHub Actions rămân în planul de testare și livrare.
 
 Versiunile concrete sunt cele din `package.json` și `package-lock.json`; versiunea Node.js cerută local este fixată în `.nvmrc`.
 
@@ -96,7 +96,7 @@ nvm use
 
 8. Pornește aplicația din terminalul configurat pentru baza `p25_demo_stage5`.
 
-Deschide [http://localhost:3000](http://localhost:3000).
+Deschide [http://localhost:3000](http://localhost:3000). Pentru verificarea celor trei rapoarte și a PDF-urilor, urmează [ghidul Etapei 8](docs/demo/STAGE8-REPORTS.md).
 
 Pentru a opri baza de date fără să ștergi datele locale:
 

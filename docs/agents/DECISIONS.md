@@ -20,6 +20,7 @@
 - D-012 · Import didactic Bloc A
 - D-013 · Reconciliere exactă între încasare și obligație
 - D-014 · Alocări parțiale, ieșiri bancare și penalități estimate
+- D-015 · Rapoarte și export PDF la cerere
 
 ---
 
@@ -107,3 +108,10 @@
 - **Rule:** O obligație poate primi mai multe încasări confirmate, fiecare alocată integral unei singure obligații din același mediu. Alocarea manuală acceptă doar o încasare liberă care încape în principalul rămas. Potrivirea automată D-013 rămâne exactă pentru obligațiile fără alocări. Datoratul, achitatul și principalul rămas se derivă din obligații și asocieri. Cheltuielile identificate se citesc din mișcările bancare și se grupează după lună și categorie, cu fiecare debit numărat o singură dată. Estimarea didactică DEMO folosește o scadență explicită și procentul zilnic configurat de administrator, fără zile de grație. Se însumează soldul principal pe zile, de după scadență până la data de referință inclusiv. O plată reduce soldul pentru zilele care urmează datei bancare. Se rotunjește o singură dată la ban și se afișează separat. Lipsa scadenței sau regulii înseamnă Necalculată. REAL nu moștenește regula didactică.
 - **Why:** Etapa 7 demonstrează plățile parțiale și costurile bancare prin datele existente, cu o estimare ușor de verificat pentru penalități.
 - **Evidence:** Aprobarea explicită a utilizatorului pentru planul minimal, reducerea scopului Etapei 7 și formula didactică, 2026-11-28. D-014 înlocuiește regula D-013 de unicitate pe obligație și egalitatea obligatorie a sumelor la asocierea manuală.
+
+
+## D-015 · Rapoarte și export PDF la cerere
+- **Status:** approved
+- **Rule:** Administratorul și casierul pot consulta și descărca lista de întreținere, raportul de reconciliere și raportul financiar pentru o lună disponibilă sau toate lunile din mediul autorizat. Lista arată obligațiile perioadei la data generării și distinge penalitățile necalculate. Rapoartele bancare însumează mișcările o singură dată, verifică D-008 separat pe cont și semnalează soldurile neconfirmate, inclusiv golurile și suprapunerile între extrase. Soldul tuturor lunilor este soldul de închidere al ultimului extras. Ecranul și PDF-ul folosesc aceleași date și calcule. PDFKit generează A4 la cerere, cu Noto Sans, antet de asociație, perioadă, data generării, tabele, totaluri, numerotare și marcaj DEMO. Denumirea DEMO este Asociația Bloc A, iar denumirea REAL vine din configurația instalării. Exportul este autorizat separat și nu se stochează. Documentele justificative rămân în fluxul de import, iar amânările Etapei 7 și ale portalului membrilor continuă să se aplice.
+- **Why:** Tema poate demonstra soldurile, asocierile și cheltuielile din datele existente și le poate prezenta într-un PDF verificabil.
+- **Evidence:** Aprobarea explicită a planului minimal Etapa 8 și confirmarea valorilor DEMO în conversația de implementare, 2026-11-28.

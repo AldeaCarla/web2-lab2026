@@ -22,7 +22,7 @@ function DemoBadge() {
   );
 }
 
-function DashboardFrame({ children }: { children: React.ReactNode }) {
+function DashboardFrame({ children, demoReports }: { children: React.ReactNode; demoReports: boolean }) {
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
       <aside className="hidden border-r border-slate-200 bg-white px-5 py-7 lg:flex lg:flex-col lg:gap-8">
@@ -38,7 +38,7 @@ function DashboardFrame({ children }: { children: React.ReactNode }) {
           <Link className="rounded-xl px-4 py-3 text-slate-700 hover:bg-slate-100" href="/reconciliere">Reconciliere</Link>
           <Link className="rounded-xl px-4 py-3 text-slate-700 hover:bg-slate-100" href="/finante">Obligații și cheltuieli</Link>
           <span className="rounded-xl px-4 py-3 text-slate-500">Apartamente</span>
-          <span className="rounded-xl px-4 py-3 text-slate-500">Rapoarte</span>
+          {demoReports && <Link className="rounded-xl px-4 py-3 text-slate-700 hover:bg-slate-100" href="/rapoarte">Rapoarte</Link>}
         </nav>
         <p className="mt-auto rounded-xl bg-amber-50 p-4 text-xs leading-5 text-amber-950">
           Mediul activ este <strong>DEMO</strong>. Toate datele afișate sunt fictive.
@@ -75,13 +75,14 @@ export default async function Home() {
     context.roles.includes("administrator") ? getAccountsForAdministrator() : null,
     canReconcile("REAL"),
   ]);
+  const demoReports = context.roles.some((role) => role === "administrator" || role === "casier");
   let summary;
 
   try {
     summary = await getDemoDashboardSummary();
   } catch {
     return (
-      <DashboardFrame>
+      <DashboardFrame demoReports={demoReports}>
         <main className="mx-auto grid w-full max-w-7xl gap-6 px-5 py-8 sm:px-8" id="dashboard">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.14em] text-blue-700">Dashboard administrator</p>
@@ -98,7 +99,7 @@ export default async function Home() {
   const isEmpty = summary.apartmentCount === 0 && summary.obligationCount === 0;
 
   return (
-    <DashboardFrame>
+    <DashboardFrame demoReports={demoReports}>
       <main className="mx-auto grid w-full max-w-7xl gap-6 px-5 py-8 sm:px-8" id="dashboard">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -183,6 +184,8 @@ export default async function Home() {
           <div className="mt-2 flex flex-wrap gap-3 text-sm font-semibold text-blue-800 underline">
             <Link href="/finante">Obligații și cheltuieli DEMO</Link>
             {realReconciliation && <Link href="/real/finante">Obligații și cheltuieli REAL</Link>}
+            {demoReports && <Link href="/rapoarte">Rapoarte DEMO</Link>}
+            {realReconciliation && <Link href="/real/rapoarte">Rapoarte REAL</Link>}
           </div>
         </section>
       </main>
