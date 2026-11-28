@@ -57,7 +57,7 @@ export async function POST(request: Request) {
       if (!previewIsValid(form.get("token"), context.user.id, sha256)) {
         return Response.json({ error: "Previzualizarea a expirat sau fișierul s-a schimbat. Validează din nou." }, { status: 400 });
       }
-      await saveImport(upload);
+      await saveImport(upload, context.user.id);
       return Response.json({ ok: true }, { status: 201 });
     }
 

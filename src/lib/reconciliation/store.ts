@@ -1,3 +1,4 @@
+import { writeAudit } from "../audit";
 import type { AppEnvironment } from "../authz";
 import { prisma } from "../prisma";
 import type { Prisma } from "../../generated/prisma/client";
@@ -50,7 +51,7 @@ export async function getReconciliationData(environment: AppEnvironment) {
   return { rows, obligations };
 }
 
-export async function runAutomaticReconciliation(environment: AppEnvironment, month?: string) {
+export async function runAutomaticReconciliation(environment: AppEnvironment, actorId: string, month?: string) {
   if (environment !== "DEMO") return 0;
   const range = statementMonth(month);
   if (month && !range) throw new ReconciliationError("Luna extrasului este invalidă.");
@@ -64,7 +65,10 @@ export async function runAutomaticReconciliation(environment: AppEnvironment, mo
       include: obligationRelations,
     });
     const matches = findExactMatches(environment, transactions, obligations);
-    if (!matches.length) return 0;
+    if (!matches.length) {
+      await writeAudit(db, actorId, environment, "reconciliation.automatic", { month: month ?? null, count: 0 });
+      return 0;
+    }
     const obligationIds = matches.map((match) => match.obligationId).sort();
     for (const id of obligationIds) await lockObligation(db, environment, id);
     const occupied = await db.reconciliation.findMany({
@@ -73,11 +77,11 @@ export async function runAutomaticReconciliation(environment: AppEnvironment, mo
     });
     const occupiedIds = new Set(occupied.map(({ obligationId }) => obligationId));
     const available = matches.filter(({ obligationId }) => !occupiedIds.has(obligationId));
-    if (!available.length) return 0;
-    const result = await db.reconciliation.createMany({
+    const result = available.length ? await db.reconciliation.createMany({
       data: available.map((match) => ({ ...match, environment })),
       skipDuplicates: true,
-    });
+    }) : { count: 0 };
+    await writeAudit(db, actorId, environment, "reconciliation.automatic", { month: month ?? null, count: result.count });
     return result.count;
   }, { isolationLevel: "ReadCommitted" });
 }
@@ -86,7 +90,7 @@ function uuid(value: string) {
   return /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(value);
 }
 
-export async function saveManualReconciliation(environment: AppEnvironment, transactionId: string, obligationId: string) {
+export async function saveManualReconciliation(environment: AppEnvironment, transactionId: string, obligationId: string, actorId: string) {
   if (!uuid(transactionId) || !uuid(obligationId)) throw new ReconciliationError("Alege o obligație validă.");
   try {
     await prisma.$transaction(async (db) => {
@@ -105,7 +109,8 @@ export async function saveManualReconciliation(environment: AppEnvironment, tran
       if (transaction.amountMinor > obligationBalance(obligation.amountMinor, payments).remaining) {
         throw new ReconciliationError("Încasarea depășește suma rămasă de plată.");
       }
-      await db.reconciliation.create({ data: { environment, transactionId, obligationId } });
+      const link = await db.reconciliation.create({ data: { environment, transactionId, obligationId } });
+      await writeAudit(db, actorId, environment, "reconciliation.manual", { reconciliationId: link.id, transactionId, obligationId });
     }, { isolationLevel: "ReadCommitted" });
   } catch (error) {
     if (hasCode(error, "P2002")) {
@@ -115,8 +120,14 @@ export async function saveManualReconciliation(environment: AppEnvironment, tran
   }
 }
 
-export async function cancelReconciliation(environment: AppEnvironment, id: string) {
+export async function cancelReconciliation(environment: AppEnvironment, id: string, actorId: string) {
   if (!uuid(id)) throw new ReconciliationError("Asocierea este invalidă.");
-  const result = await prisma.reconciliation.deleteMany({ where: { id, environment } });
-  if (!result.count) throw new ReconciliationError("Asocierea nu mai este disponibilă în mediul activ.");
+  await prisma.$transaction(async (db) => {
+    const link = await db.reconciliation.findUnique({ where: { id, environment } });
+    const result = await db.reconciliation.deleteMany({ where: { id, environment } });
+    if (!link || !result.count) throw new ReconciliationError("Asocierea nu mai este disponibilă în mediul activ.");
+    await writeAudit(db, actorId, environment, "reconciliation.cancelled", {
+      reconciliationId: id, transactionId: link.transactionId, obligationId: link.obligationId,
+    });
+  });
 }

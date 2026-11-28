@@ -3,6 +3,8 @@ import { hashPassword } from "better-auth/crypto";
 import { prisma } from "./prisma";
 import type { Prisma } from "../generated/prisma/client";
 import { canAddAdministrator, canRemoveAdministrator, environmentsForRole, isInvitationUsable } from "./auth-policy";
+import { writeAudit } from "./audit";
+import { revokePortalLink } from "./portal/link";
 
 const ROLES = ["administrator", "casier", "membru"] as const;
 type RoleCode = (typeof ROLES)[number];
@@ -12,7 +14,7 @@ function tokenHash(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-async function lockAdminChanges(tx: Prisma.TransactionClient) {
+export async function lockAdminChanges(tx: Prisma.TransactionClient) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(${LOCK_ID})`;
 }
 
@@ -33,13 +35,13 @@ export async function createInvitation(actorId: string, emailInput: string, role
   await prisma.$transaction(async (tx) => {
     await lockAdminChanges(tx);
     const actor = await tx.user.findUnique({ where: { id: actorId }, include: { grants: { include: { role: true } } } });
-    if (!actor || actor.disabledAt || !actor.grants.some((g) => g.role.code === "administrator")) throw new Error("Acces interzis.");
+    if (!actor || actor.disabledAt || !actor.grants.some((g) => g.environment === "REAL" && g.role.code === "administrator")) throw new Error("Acces interzis.");
     if (await tx.user.findUnique({ where: { email } })) throw new Error("Există deja un cont pentru acest e-mail.");
-    await tx.invitation.create({ data: {
+    const invitation = await tx.invitation.create({ data: {
       email, roleCode, tokenHash: tokenHash(token), invitedBy: actorId,
       expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
     } });
-    await tx.authAuditEvent.create({ data: { actorId, action: "invitation.created", details: { email, roleCode } } });
+    await writeAudit(tx, actorId, "GLOBAL", "invitation.created", { invitationId: invitation.id, roleCode });
   });
   return { token, expiresInHours: 48 };
 }
@@ -62,7 +64,7 @@ export async function acceptInvitation(token: string, name: string, password: st
       await tx.userRole.create({ data: { userId, roleId: role.id, environment } });
     }
     await tx.invitation.update({ where: { id: invite.id }, data: { acceptedAt: new Date() } });
-    await tx.authAuditEvent.create({ data: { actorId: invite.invitedBy, targetId: userId, action: "invitation.accepted", details: { roleCode: invite.roleCode } } });
+    await writeAudit(tx, userId, "GLOBAL", "invitation.accepted", { roleCode: invite.roleCode }, userId);
     return { userId };
   });
 }
@@ -76,16 +78,19 @@ export async function changeUserRole(actorId: string, targetId: string, roleCode
       tx.user.findUnique({ where: { id: targetId }, include: { grants: { include: { role: true } } } }),
       tx.role.findUnique({ where: { code: roleCode } }),
     ]);
-    if (!actor || actor.disabledAt || !actor.grants.some((g) => g.role.code === "administrator")) throw new Error("Acces interzis.");
+    if (!actor || actor.disabledAt || !actor.grants.some((g) => g.environment === "REAL" && g.role.code === "administrator")) throw new Error("Acces interzis.");
     if (!target || target.disabledAt || !role) throw new Error("Cont sau rol invalid.");
     if (actorId === targetId) throw new Error("Administratorul nu își poate schimba propriul rol.");
     const wasAdmin = target.grants.some((g) => g.role.code === "administrator");
     if (roleCode === "administrator" && !wasAdmin && !canAddAdministrator(await activeAdministratorCount(tx))) throw new Error("Sunt deja doi administratori activi.");
     if (wasAdmin && roleCode !== "administrator" && !canRemoveAdministrator(await activeAdministratorCount(tx))) throw new Error("Nu se poate elimina ultimul administrator activ.");
+    if (roleCode !== "membru" || !target.grants.some((grant) => grant.environment === "REAL" && grant.role.code === "membru")) {
+      await revokePortalLink(tx, actorId, targetId);
+    }
     await tx.userRole.deleteMany({ where: { userId: targetId } });
     const environments = environmentsForRole(roleCode as RoleCode);
     for (const environment of environments) await tx.userRole.create({ data: { userId: targetId, roleId: role.id, environment } });
-    await tx.authAuditEvent.create({ data: { actorId, targetId, action: "role.changed", details: { from: target.grants.map((g) => g.role.code), to: roleCode } } });
+    await writeAudit(tx, actorId, "GLOBAL", "role.changed", { from: [...new Set(target.grants.map((g) => g.role.code))], to: roleCode }, targetId);
   });
 }
 
@@ -94,12 +99,13 @@ export async function deactivateUser(actorId: string, targetId: string) {
     await lockAdminChanges(tx);
     const actor = await tx.user.findUnique({ where: { id: actorId }, include: { grants: { include: { role: true } } } });
     const target = await tx.user.findUnique({ where: { id: targetId }, include: { grants: { include: { role: true } } } });
-    if (!actor || actor.disabledAt || !actor.grants.some((g) => g.role.code === "administrator")) throw new Error("Acces interzis.");
+    if (!actor || actor.disabledAt || !actor.grants.some((g) => g.environment === "REAL" && g.role.code === "administrator")) throw new Error("Acces interzis.");
     if (!target || actorId === targetId) throw new Error("Nu se poate dezactiva acest cont.");
     if (!target.disabledAt && target.grants.some((g) => g.role.code === "administrator") && !canRemoveAdministrator(await activeAdministratorCount(tx))) throw new Error("Nu se poate dezactiva ultimul administrator activ.");
     await tx.user.update({ where: { id: targetId }, data: { disabledAt: new Date() } });
+    await revokePortalLink(tx, actorId, targetId);
     await tx.session.deleteMany({ where: { userId: targetId } });
-    await tx.authAuditEvent.create({ data: { actorId, targetId, action: "account.disabled", details: {} } });
+    await writeAudit(tx, actorId, "GLOBAL", "account.disabled", {}, targetId);
   });
 }
 
@@ -120,7 +126,7 @@ export async function bootstrapFirstAdministrator(input: { token: string; email:
     const role = await tx.role.findUniqueOrThrow({ where: { code: "administrator" } });
     for (const environment of environmentsForRole("administrator")) await tx.userRole.create({ data: { userId, roleId: role.id, environment } });
     await tx.authSetup.update({ where: { id: 1 }, data: { completedAt: new Date() } });
-    await tx.authAuditEvent.create({ data: { actorId: userId, targetId: userId, action: "bootstrap.completed", details: {} } });
+    await writeAudit(tx, userId, "GLOBAL", "bootstrap.completed", {}, userId);
     return { userId };
   });
 }

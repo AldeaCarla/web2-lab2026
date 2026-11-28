@@ -1,3 +1,4 @@
+import { writeAudit } from "../audit";
 import { createHash } from "node:crypto";
 import { prisma } from "../prisma";
 import { ImportValidationError, type ImportDocument } from "./parse";
@@ -45,13 +46,13 @@ export async function validateImport(upload: Upload, db: ImportReader = prisma) 
   return { apartments: new Map(apartments.map((row) => [row.label, row.id])) };
 }
 
-export async function saveImport(upload: Upload) {
+export async function saveImport(upload: Upload, actorId: string) {
   const { document, name, bytes } = upload;
   const identity = importIdentity(upload);
   try {
     await prisma.$transaction(async (tx) => {
       const { bankAccountId, apartments } = await validateImport(upload, tx);
-      await tx.importDocument.create({
+      const imported = await tx.importDocument.create({
         data: { ...identity, filename: name, fileBytes: document.kind === "RESIDENT" ? new Uint8Array(bytes) : null },
       });
 
@@ -88,6 +89,9 @@ export async function saveImport(upload: Upload) {
           })),
         });
       }
+      await writeAudit(tx, actorId, importEnvironment, "import.confirmed", {
+        documentId: imported.id, kind: document.kind, period: document.start.slice(0, 7),
+      });
     });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") {

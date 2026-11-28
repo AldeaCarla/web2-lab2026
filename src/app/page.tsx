@@ -3,11 +3,12 @@ import {
   formatMinorAsRon,
   getDemoDashboardSummary,
 } from "../lib/demo-dashboard-data";
-import { requireEnvironmentAccess } from "../lib/authz";
+import { getAuthorizedContext } from "../lib/authz";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignOutButton } from "./sign-out-button";
-import { getAccountsForAdministrator } from "../lib/account-queries";
+import { getAccountsForAdministrator, getPortalAdministration } from "../lib/account-queries";
+import { PortalPanel } from "./admin/portal-panel";
 import { AccountsPanel } from "./admin/accounts-panel";
 import { canReconcile } from "../lib/reconciliation/access";
 
@@ -69,11 +70,16 @@ function Metric({ label, value, detail }: { label: string; value: string; detail
 }
 
 export default async function Home() {
-  const context = await requireEnvironmentAccess("DEMO");
-  if (!context) redirect("/login");
-  const [adminAccounts, realReconciliation] = await Promise.all([
+  const context = await getAuthorizedContext("DEMO");
+  if (!context || context.roles.includes("membru")) {
+    const real = await getAuthorizedContext("REAL");
+    if (real?.roles.includes("membru")) redirect("/portal");
+    redirect("/login");
+  }
+  const [adminAccounts, realReconciliation, portalAdmin] = await Promise.all([
     context.roles.includes("administrator") ? getAccountsForAdministrator() : null,
     canReconcile("REAL"),
+    context.roles.includes("administrator") ? getPortalAdministration() : null,
   ]);
   const demoReports = context.roles.some((role) => role === "administrator" || role === "casier");
   let summary;
@@ -124,7 +130,10 @@ export default async function Home() {
           </section>
         ) : null}
 
+        {(context.roles.includes("administrator") || adminAccounts) &&
+          <Link href="/audit" className="text-sm font-semibold text-blue-800 underline">Jurnal de audit</Link>}
         {adminAccounts ? <AccountsPanel accounts={adminAccounts} /> : null}
+        {portalAdmin && <PortalPanel {...portalAdmin} />}
 
         <section aria-label="Sumar obligații DEMO" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Metric label="Apartamente DEMO" value={String(summary.apartmentCount)} />

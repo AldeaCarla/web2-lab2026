@@ -101,6 +101,9 @@ describe.skipIf(process.env.P25_TEST_MODE !== "1")("Etapa 4 — autentificare ș
     users.push(accepted.userId);
     const grants = await prisma.userRole.findMany({ where: { userId: accepted.userId }, include: { role: true } });
     expect(grants.map((grant) => grant.environment)).toEqual(["REAL"]);
+    const created = await prisma.authAuditEvent.findMany({ where: { actorId, action: "invitation.created", scope: "GLOBAL" } });
+    expect(created.length).toBeGreaterThan(0);
+    expect(created.every(({ details }) => Object.keys(details).sort().join() === "invitationId,roleCode")).toBe(true);
     expect(await prisma.authAuditEvent.count({ where: { targetId: accepted.userId, action: "invitation.accepted" } })).toBe(1);
     await expect(service.acceptInvitation(invitation.token, "Retry", "Parola-test-123")).rejects.toThrow();
   });
@@ -183,4 +186,142 @@ describe.skipIf(process.env.P25_TEST_MODE !== "1")("Etapa 4 — autentificare ș
     await expect(service.deactivateUser(actorId, actorId)).rejects.toThrow();
     expect(await prisma.user.count({ where: { disabledAt: null, grants: { some: { role: { code: "administrator" } } } } })).toBe(1);
   });
+  it("limitează portalul REAL la atribuirea activă și serializează schimbarea locatarului", async () => {
+    const { updatePortalAssignment, removePortalAccess, endPortalAssignment } = await import("../../src/lib/portal/admin");
+    const { loadMemberPortal } = await import("../../src/lib/portal/data");
+    const old = await createUser("portal-old", "membru", ["REAL"]);
+    const next = await createUser("portal-next", "membru", ["REAL"]);
+    const other = await createUser("portal-other", "membru", ["REAL"]);
+    const demoOnly = await createUser("portal-demo", "membru", ["DEMO"]);
+    const cashier = await createUser("portal-cashier", "casier");
+    const apartmentId = randomUUID();
+    const label = "T9-" + suffix;
+    const day = (date) => new Date(date + "T00:00:00Z");
+    const actor = (userId, validFrom, replace = false, memberId = "") => ({ userId, memberId, apartmentId, validFrom, replace });
+    const asOf = day("2041-05-20");
+    await prisma.apartment.createMany({ data: [
+      { id: apartmentId, environment: "REAL", label },
+      { id: apartmentId, environment: "DEMO", label: label + "-DEMO" },
+    ] });
+    let bank;
+    let statement;
+    try {
+      expect(await loadMemberPortal(old.id, asOf)).toBeNull();
+      await expect(updatePortalAssignment(cashier.id, actor(old.id, "2041-01-01"))).rejects.toThrow(/Acces/);
+      await expect(updatePortalAssignment(actorId, actor(demoOnly.id, "2041-01-01"))).rejects.toThrow(/REAL/);
+      await updatePortalAssignment(actorId, actor(old.id, "2041-01-01"));
+      const oldLink = await prisma.portalMemberLink.findUniqueOrThrow({ where: { userId: old.id } });
+      await expect(updatePortalAssignment(actorId, actor(other.id, "2041-02-01", false, oldLink.memberId))).rejects.toThrow(/altui cont/);
+      const oldEvent = await prisma.authAuditEvent.findFirst({ where: { targetId: old.id, action: "member.linked" } });
+      expect(oldEvent).toMatchObject({ scope: "REAL", actorId });
+      await expect(updatePortalAssignment(actorId, actor(next.id, "2041-03-15"))).rejects.toThrow(/suprapune/);
+      expect(await prisma.member.count({ where: { environment: "REAL", displayName: "portal-next" } })).toBe(0);
+      expect(await prisma.authAuditEvent.count({ where: { targetId: next.id, action: "member.linked" } })).toBe(0);
+      const candidates = [next, other];
+      const results = await Promise.allSettled(candidates.map((user) => updatePortalAssignment(actorId, actor(user.id, "2041-03-15", true))));
+      expect(results.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+      const current = candidates[results.findIndex(({ status }) => status === "fulfilled")];
+      const currentLink = await prisma.portalMemberLink.findUniqueOrThrow({ where: { userId: current.id } });
+      const history = await prisma.apartmentAssignment.findMany({ where: { apartmentId, environment: "REAL" }, orderBy: { validFrom: "asc" } });
+      expect(history).toHaveLength(2);
+      expect(history[0].validTo).toEqual(day("2041-03-15"));
+      expect(history[1]).toMatchObject({ memberId: currentLink.memberId, validFrom: day("2041-03-15"), validTo: null });
+
+      const makeObligation = (environment, start, end, amountMinor) => prisma.obligation.create({
+        data: { environment, apartmentId, periodStart: day(start), periodEnd: day(end), amountMinor },
+      });
+      await makeObligation("REAL", "2041-01-01", "2041-01-31", 1100n);
+      await makeObligation("REAL", "2041-03-01", "2041-03-31", 2200n);
+      await makeObligation("REAL", "2041-03-16", "2041-03-31", 3300n);
+      const april = await makeObligation("REAL", "2041-04-01", "2041-04-30", 6000n);
+      await makeObligation("DEMO", "2041-04-01", "2041-04-30", 9900n);
+      bank = await prisma.bankAccount.create({ data: { environment: "REAL", label } });
+      statement = await prisma.statement.create({ data: {
+        environment: "REAL", bankAccountId: bank.id, periodStart: day("2041-03-01"), periodEnd: day("2041-05-31"),
+      } });
+      for (const [date, amountMinor] of [["2041-03-14", 1000n], ["2041-03-15", 2000n], ["2041-05-22", 3000n]]) {
+        const transaction = await prisma.transaction.create({ data: {
+          environment: "REAL", statementId: statement.id, bookedAt: day(date), amountMinor, description: "Detaliu bancar privat",
+        } });
+        await prisma.reconciliation.create({ data: { environment: "REAL", transactionId: transaction.id, obligationId: april.id } });
+      }
+
+      expect(await loadMemberPortal(old.id, day("2041-03-14"))).toMatchObject({
+        apartment: label, obligations: [{ amountMinor: 1100n }], payments: [],
+      });
+      expect(await loadMemberPortal(old.id, day("2041-03-15"))).toBeNull();
+      const portal = await loadMemberPortal(current.id, asOf);
+      expect(portal).toEqual({
+        apartment: label,
+        obligations: [{ periodStart: day("2041-04-01"), amountMinor: 6000n, paid: 3000n, remaining: 3000n, status: "Achitată parțial" }],
+        payments: [{ bookedAt: day("2041-03-15"), amountMinor: 2000n, periodStart: day("2041-04-01") }],
+      });
+
+      const conflict = await prisma.apartmentAssignment.create({ data: {
+        environment: "REAL", apartmentId, memberId: oldLink.memberId,
+        validFrom: day("2041-04-10"), validTo: day("2041-04-11"),
+      } });
+      try {
+        expect(await loadMemberPortal(current.id, asOf)).toBeNull();
+      } finally {
+        await prisma.apartmentAssignment.delete({ where: { id_environment: { id: conflict.id, environment: "REAL" } } });
+      }
+
+      await service.changeUserRole(actorId, current.id, "casier");
+      expect(await loadMemberPortal(current.id, asOf)).toBeNull();
+      await service.changeUserRole(actorId, current.id, "membru");
+      expect(await loadMemberPortal(current.id, asOf)).toBeNull();
+      await updatePortalAssignment(actorId, actor(current.id, "2041-03-15", false, currentLink.memberId));
+      expect(await loadMemberPortal(current.id, asOf)).not.toBeNull();
+      await endPortalAssignment(actorId, current.id, history[1].id, "2041-05-20");
+      expect(await loadMemberPortal(current.id, asOf)).toBeNull();
+      await removePortalAccess(actorId, current.id);
+      expect(await loadMemberPortal(current.id, day("2041-05-19"))).toBeNull();
+      await service.deactivateUser(actorId, old.id);
+      expect(await loadMemberPortal(old.id, day("2041-02-01"))).toBeNull();
+      expect(await prisma.apartmentAssignment.count({ where: { apartmentId, environment: "REAL" } })).toBe(2);
+    } finally {
+      const members = await prisma.apartmentAssignment.findMany({ where: { apartmentId, environment: "REAL" }, select: { memberId: true } });
+      await prisma.$transaction([
+        prisma.reconciliation.deleteMany({ where: { obligation: { apartmentId, environment: "REAL" } } }),
+        ...(statement ? [
+          prisma.transaction.deleteMany({ where: { statementId: statement.id } }),
+          prisma.statement.delete({ where: { id_environment: { id: statement.id, environment: "REAL" } } }),
+        ] : []),
+        ...(bank ? [prisma.bankAccount.delete({ where: { id_environment: { id: bank.id, environment: "REAL" } } })] : []),
+        prisma.obligation.deleteMany({ where: { apartmentId } }),
+        prisma.portalMemberLink.deleteMany({ where: { userId: { in: [old.id, next.id, other.id] } } }),
+        prisma.apartmentAssignment.deleteMany({ where: { apartmentId } }),
+        prisma.member.deleteMany({ where: { environment: "REAL", id: { in: members.map(({ memberId }) => memberId) } } }),
+        prisma.apartment.deleteMany({ where: { id: apartmentId } }),
+      ]);
+    }
+  }, 15000);
+
+  it("auditează modificarea scadenței doar pentru administrator în mediul DEMO", async () => {
+    const { setDemoDueDate } = await import("../../src/lib/finances/settings");
+    const cashier = await createUser("penalty-cashier", "casier");
+    const environment = "DEMO";
+    const apartment = await prisma.apartment.create({ data: { environment, label: "T9-scadență-" + suffix } });
+    const dueAt = new Date("2079-07-12T00:00:00Z");
+    const obligation = await prisma.obligation.create({ data: {
+      environment, apartmentId: apartment.id, amountMinor: 1250n,
+      periodStart: new Date("2079-07-01T00:00:00Z"), periodEnd: new Date("2079-07-31T00:00:00Z"),
+    } });
+    try {
+      await expect(setDemoDueDate(cashier.id, obligation.id, dueAt)).rejects.toThrow(/Acces/);
+      expect(await prisma.authAuditEvent.count({ where: { actorId: cashier.id } })).toBe(0);
+      expect(await setDemoDueDate(actorId, obligation.id, dueAt)).toBe(true);
+      expect(await prisma.obligation.findUnique({ where: { id_environment: { id: obligation.id, environment } } })).toMatchObject({ dueAt });
+      expect(await prisma.authAuditEvent.findFirst({ where: { actorId, action: "penalty.dueDate.changed" } })).toMatchObject({
+        scope: "DEMO", details: { obligationId: obligation.id, previous: null, next: "2079-07-12" },
+      });
+      expect(await setDemoDueDate(actorId, randomUUID(), dueAt)).toBe(false);
+      expect(await prisma.authAuditEvent.count({ where: { actorId, action: "penalty.dueDate.changed" } })).toBe(1);
+    } finally {
+      await prisma.obligation.delete({ where: { id_environment: { id: obligation.id, environment } } });
+      await prisma.apartment.delete({ where: { id_environment: { id: apartment.id, environment } } });
+    }
+  });
+
 });

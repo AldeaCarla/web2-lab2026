@@ -21,6 +21,7 @@
 - D-013 · Reconciliere exactă între încasare și obligație
 - D-014 · Alocări parțiale, ieșiri bancare și penalități estimate
 - D-015 · Rapoarte și export PDF la cerere
+- D-016 · Portal de membru REAL și audit pe domenii
 
 ---
 
@@ -115,3 +116,9 @@
 - **Rule:** Administratorul și casierul pot consulta și descărca lista de întreținere, raportul de reconciliere și raportul financiar pentru o lună disponibilă sau toate lunile din mediul autorizat. Lista arată obligațiile perioadei la data generării și distinge penalitățile necalculate. Rapoartele bancare însumează mișcările o singură dată, verifică D-008 separat pe cont și semnalează soldurile neconfirmate, inclusiv golurile și suprapunerile între extrase. Soldul tuturor lunilor este soldul de închidere al ultimului extras. Ecranul și PDF-ul folosesc aceleași date și calcule. PDFKit generează A4 la cerere, cu Noto Sans, antet de asociație, perioadă, data generării, tabele, totaluri, numerotare și marcaj DEMO. Denumirea DEMO este Asociația Bloc A, iar denumirea REAL vine din configurația instalării. Exportul este autorizat separat și nu se stochează. Documentele justificative rămân în fluxul de import, iar amânările Etapei 7 și ale portalului membrilor continuă să se aplice.
 - **Why:** Tema poate demonstra soldurile, asocierile și cheltuielile din datele existente și le poate prezenta într-un PDF verificabil.
 - **Evidence:** Aprobarea explicită a planului minimal Etapa 8 și confirmarea valorilor DEMO în conversația de implementare, 2026-11-28.
+
+## D-016 · Portal de membru REAL și audit pe domenii
+- **Status:** approved
+- **Rule:** Administratorul REAL confirmă o legătură unică în ambele direcții între cont și membru REAL. Portalul doar în citire cere rolul membru și o singură atribuire activă, fără suprapuneri. Intervalul este `[validFrom, validTo)`, iar obligațiile sunt vizibile doar pentru luni integral incluse. Luna de tranziție și datele foștilor locatari sunt protejate. După expirare, dezactivare sau revocare accesul financiar se oprește. Rolul redobândit cere reconfirmarea legăturii. Istoricul prezintă doar data, suma și luna obligației pentru alocările din intervalul autorizat. Penalitățile REAL rămân necalculate. Regulile de vizibilitate nu transferă responsabilitatea contabilă. Jurnalul existent este extins cu domeniile DEMO, REAL, Global și Istoric. Administratorii citesc doar domeniile autorizate. Evenimentele de succes sunt înregistrate atomic cu operația, inclusiv reconcilierea automată cu rezultat zero. Detaliile sunt minimizate, iar datele de e-mail sunt eliminate din intrările vechi de creare a invitațiilor. Interfața jurnalului permite consultare și filtrare.
+- **Why:** Delimitează accesul membrului de gestiunea apartamentului, păstrează istoricul și permite verificarea mutațiilor fără expunerea documentelor, secretelor sau a datelor bancare.
+- **Evidence:** Aprobarea explicită a regulilor de vizibilitate, identitate și audit pentru Etapa 9.

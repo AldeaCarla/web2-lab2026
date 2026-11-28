@@ -38,10 +38,3 @@ export async function requireAdministrator() {
   if (!context || !context.roles.includes("administrator")) return null;
   return context;
 }
-
-export async function canAccessMemberData(userId: string, memberId: string) {
-  // Q-018 remains open: until an identity link is approved, member data access fails closed.
-  void userId;
-  void memberId;
-  return false;
-}

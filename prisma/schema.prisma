@@ -12,6 +12,13 @@ enum Environment {
   REAL
 }
 
+enum AuditScope {
+  DEMO
+  REAL
+  GLOBAL
+  HISTORICAL
+}
+
 model User {
   id          String   @id @default(uuid()) @db.Uuid
   email       String   @unique
@@ -22,6 +29,7 @@ model User {
   createdAt   DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
+  portalLink PortalMemberLink?
   grants UserRole[]
   sessions Session[]
   accounts Account[]
@@ -97,9 +105,11 @@ model AuthAuditEvent {
   actor      User     @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
   target     User?    @relation("AuditTarget", fields: [targetId], references: [id], onDelete: Restrict)
   action     String
+  scope      AuditScope @default(HISTORICAL)
   details    Json
   createdAt  DateTime @default(now()) @db.Timestamptz(6)
 
+  @@index([scope, createdAt])
   @@index([targetId, createdAt])
   @@index([actorId, createdAt])
 }
@@ -152,10 +162,21 @@ model Member {
   displayName String
   createdAt   DateTime @default(now()) @db.Timestamptz(6)
 
+  portalLink PortalMemberLink?
   assignments ApartmentAssignment[]
 
   @@id([id, environment])
   @@index([environment, displayName])
+}
+
+model PortalMemberLink {
+  userId      String      @id @db.Uuid
+  memberId    String      @db.Uuid
+  environment Environment @default(REAL)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  member      Member      @relation(fields: [memberId, environment], references: [id, environment], onDelete: Restrict)
+
+  @@unique([memberId, environment])
 }
 
 model ApartmentAssignment {

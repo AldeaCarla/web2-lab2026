@@ -12,12 +12,13 @@ export function AccountsPanel({ accounts }: { accounts: Account[] }) {
 
   async function submitInvite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage(""); setInviteUrl("");
-    const form = new FormData(event.currentTarget);
+    const element = event.currentTarget;
+    const form = new FormData(element);
     try {
       const created = await inviteUser(String(form.get("email")), String(form.get("role")));
       setInviteUrl(`${location.origin}/accept-invitation?token=${encodeURIComponent(created.token)}`);
       setMessage("Invitație creată. Copiază linkul și transmite-l persoanei invitate.");
-      event.currentTarget.reset();
+      element.reset();
     } catch {
       setMessage("Invitația nu a putut fi creată.");
     } finally { setBusy(false); }

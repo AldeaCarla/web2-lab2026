@@ -23,7 +23,7 @@
 - Q-015 · Tratamentul financiar și contabil al cheltuielilor
 - Q-016 · Profilul asociației per instalare
 - Q-017 · Semantica intervalelor de apartenență
-- Q-018 · Legătura membru–cont de portal
+- Q-018 · Legătura membru–cont de portal · _answered_
 - Q-019 · Durata maximă tehnică a sesiunii · _answered_
 
 ---
@@ -135,11 +135,10 @@
 - **Who answers:** Administratorul asociației
 - **Options, impact, information needed:** Capete inclusive sau interval semi-deschis; suprapuneri interzise global sau permise pentru tipuri distincte de relație; responsabil unic sau responsabilitate neatribuită până la clarificare. Impactul privește determinarea persoanei asociate obligației istorice. Sunt necesare exemple de schimbări de proprietar/locatar/responsabil și regula lor documentată. Vezi rândul Q-017 din `docs/contracts/P25-FINANCIAL-CONTRACTS.md`.
 
-## Q-018 · Legătura membru–cont de portal
+## Q-018 · Legătura membru–cont de portal · _answered_
 - **Status:** open
-- **Blocks:** Acordarea accesului din portal la datele unui membru și revocarea accesului fără expunerea datelor altui membru.
-- **Who answers:** Administratorul asociației
-- **Options, impact, information needed:** Un cont pentru un membru; un cont pentru mai mulți membri ai aceleiași gospodării; acces delegat cu perioadă; dezactivarea portalului până la verificare. Impactul privește autorizarea și datele personale. Sunt necesare regula de reprezentare, verificarea identității, procedura de revocare și exemple de cazuri. Vezi rândul Q-018 din `docs/contracts/P25-FINANCIAL-CONTRACTS.md`.
+- **Answer:** D-016 confirmă o legătură unică între cont și membru REAL, administrată și reconfirmată de administrator. Delegarea și accesul pentru gospodării sunt în afara etapei.
+- **Evidence:** Aprobarea explicită pentru Etapa 9.
 
 ## Q-019 · Durata maximă tehnică a sesiunii
 - **Status:** answered

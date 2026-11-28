@@ -90,7 +90,7 @@ Acestea sunt reguli de lucru pentru revizuire. Marcajul „propus” nu reprezin
 | Q-015 — tratament cheltuieli | Raport pe factură/angajament; raport pe plată/numerar; ambele cu scop distinct; plăți legate de una sau mai multe facturi; corecție prin document nou sau ajustare auditată | Sold neachitat, perioada cheltuielii, reconciliere, dublare și raportare | Politica contabilului, exemple de factură/plată parțială/retur/corecție, categorii și rapoarte cerute |
 | Q-016 — profil asociație | Profil persistent în DB; configurație per instalare; câmpuri minimale vs. date necesare documentelor/rapoartelor | Setup, personalizare, date personale și antete de raport | Câmpurile cerute de administrator/contabil și cine le menține |
 | Q-017 — intervale de apartenență | Capete de interval incluse/excluse; suprapuneri interzise sau permise pentru roluri distincte; fără responsabil unic până la confirmare | Rezolvarea responsabilului pentru o obligație istorică | Sensul datelor, tipurile de relație și exemple de schimbare/overlap |
-| Q-018 — legătura membru–cont portal | Un cont per membru; un cont poate accesa membri din aceeași gospodărie; acces delegat cu valabilitate; portal dezactivat până la verificare | Izolarea datelor membrilor, administrarea delegărilor și fluxul de autentificare | Cine poate reprezenta un membru, verificarea identității, revocare și exemple de gospodării/împuterniciri |
+| Q-018 — legătura membru–cont portal | D-016 aprobă o legătură unică verificată de administrator în REAL. | Portalul cere o atribuire activă și protejează perioadele altor locatari. | Delegarea și accesul gospodăriilor rămân în afara Etapei 9. |
 
 ## 4. Potrivirea cu schema actuală
 
@@ -107,7 +107,7 @@ Tabelul descrie schema Prisma și migrările aplicabile până la Etapa 7. Imple
 | Potriviri | `Reconciliation` stochează o asociere per încasare în același mediu. Potrivirile automate Bloc A DEMO păstrează scorul și explicația. Asocierea poate fi anulată. | Politica de acceptare automată pentru REAL rămâne deschisă (Q-009). |
 | Penalități | Scadență opțională și procent zilnic configurat pe mediu pentru estimarea didactică DEMO. | Aplicarea în REAL și istoricul contabil rămân deschise (Q-005–Q-007/Q-014). |
 | Rapoarte/reconciliere | Niciun model `ReconciliationRun`; D-008 este constrângere de produs | Lipsesc snapshot-ul, diferența, proveniența componentelor și integrarea cheltuielilor fără dublare (Q-004/Q-015). |
-| Audit | Niciun model de audit | Lipsesc actorul, evenimentul și traseul corecțiilor; conținutul/retentia trebuie corelate cu Q-011/Q-014/Q-015. |
+| Audit | `AuthAuditEvent` înregistrează data, actorul, acțiunea, domeniul și detaliile minimizate. Conturile, asocierile, importurile, reconcilierile și configurarea penalităților sunt auditate atomic conform D-016. | Retenția și corecțiile contabile rămân Q-011/Q-014/Q-015. |
 
 ## 5. Clarificări înainte de implementarea schemei
 

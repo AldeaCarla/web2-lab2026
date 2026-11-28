@@ -1,8 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createVerifiedTestPool } from "./test-database.mjs";
 
 let prisma;
+let actorId;
 let parseDocument;
 let saveImport;
 let fixture;
@@ -14,7 +16,9 @@ beforeAll(async () => {
   process.env.DATABASE_URL = verified.connectionString;
   ({ prisma } = await import("../../src/lib/prisma.ts"));
   ({ parseDocument } = await import("../../src/lib/imports/parse.ts"));
-  ({ saveImport } = await import("../../src/lib/imports/store.ts"));
+  const { saveImport: persistImport } = await import("../../src/lib/imports/store.ts");
+  actorId = (await prisma.user.create({ data: { email: `stage5-${randomUUID()}@p25.test` } })).id;
+  saveImport = (upload) => persistImport(upload, actorId);
   const { stage5ApartmentLabel, stage5BankLabel } = await import("../../src/lib/imports/scope.mjs");
 
   await prisma.apartment.createMany({
@@ -43,6 +47,10 @@ afterAll(async () => {
       prisma.obligation.deleteMany({ where: { environment: "DEMO", apartment } }),
       prisma.apartment.deleteMany({ where: apartment }),
       prisma.importDocument.deleteMany({ where: { environment: "DEMO", scope: { startsWith: "Bloc A" } } }),
+      ...(actorId ? [
+        prisma.authAuditEvent.deleteMany({ where: { actorId } }),
+        prisma.user.delete({ where: { id: actorId } }),
+      ] : []),
     ]);
   } finally {
     await prisma.$disconnect();
@@ -51,6 +59,9 @@ afterAll(async () => {
 
 it("face rollback și lasă documentul importabil dacă scrierea obligațiilor eșuează", async () => {
   const list = await fixture("intretinere/Intretinere_Ianuarie_2026.xlsx");
+  const { saveImport: persistImport } = await import("../../src/lib/imports/store.ts");
+  await expect(persistImport(list, randomUUID())).rejects.toMatchObject({ code: "P2003" });
+  expect(await prisma.importDocument.count({ where: { environment: "DEMO" } })).toBe(0);
   list.document.rows.at(-1).amount = 2n ** 63n;
   await expect(saveImport(list)).rejects.toThrow();
   expect(await prisma.importDocument.count({ where: { environment: "DEMO" } })).toBe(0);
@@ -71,6 +82,9 @@ it("confirmă atomic 12 documente și refuză duplicatele concurente", async () 
   }
   const docs = await prisma.importDocument.findMany({ where: { environment: "DEMO" } });
   expect(docs).toHaveLength(12);
+  const importAudit = await prisma.authAuditEvent.findMany({ where: { actorId, action: "import.confirmed" } });
+  expect(importAudit).toHaveLength(12);
+  expect(importAudit.every(({ scope, details }) => scope === "DEMO" && Object.keys(details).sort().join() === "documentId,kind,period")).toBe(true);
   expect(docs.filter((doc) => doc.kind === "RESIDENT" && doc.fileBytes?.length > 0)).toHaveLength(6);
   expect(await prisma.importDocument.count({ where: { environment: "REAL" } })).toBe(0);
   expect(await prisma.obligation.count({ where: { apartment: { label: { startsWith: "Bloc A · Ap." } }, environment: "DEMO" } })).toBe(57);
@@ -87,8 +101,11 @@ it("confirmă atomic 12 documente și refuză duplicatele concurente", async () 
 });
 
 it("reconciliază cele 57 de încasări și păstrează sursele Etapei 5", async () => {
-  const { runAutomaticReconciliation, getReconciliationData, saveManualReconciliation, cancelReconciliation } =
+  const { runAutomaticReconciliation: automatic, getReconciliationData, saveManualReconciliation: manualSave, cancelReconciliation: cancel } =
     await import("../../src/lib/reconciliation/store");
+  const runAutomaticReconciliation = (environment, month) => automatic(environment, actorId, month);
+  const saveManualReconciliation = (environment, transactionId, obligationId) => manualSave(environment, transactionId, obligationId, actorId);
+  const cancelReconciliation = (environment, id) => cancel(environment, id, actorId);
   const before = await getReconciliationData("DEMO");
   const sourceFilter = { environment: "DEMO", statement: { bankAccount: { label: "Bloc A · Cont DEMO" } } };
   const original = await prisma.transaction.findMany({ where: sourceFilter, orderBy: { id: "asc" } });
@@ -111,6 +128,8 @@ it("reconciliază cele 57 de încasări și păstrează sursele Etapei 5", async
   expect(await runAutomaticReconciliation("DEMO", "2026-01")).toBe(18);
   expect(await runAutomaticReconciliation("DEMO")).toBe(38);
   expect(await runAutomaticReconciliation("DEMO")).toBe(0);
+  const events = await prisma.authAuditEvent.findMany({ where: { actorId, action: "reconciliation.automatic" }, orderBy: { createdAt: "asc" } });
+  expect(events.map(({ scope, details }) => [scope, details.count])).toEqual([["DEMO", 18], ["DEMO", 38], ["DEMO", 0]]);
   expect(await prisma.reconciliation.findUnique({ where: { id: manual.id } })).toEqual(manual);
   await expect(cancelReconciliation("REAL", manual.id)).rejects.toThrow();
   await cancelReconciliation("DEMO", manual.id);
@@ -130,7 +149,9 @@ it("reconciliază cele 57 de încasări și păstrează sursele Etapei 5", async
 });
 
 it("permite asocierea manuală REAL și respinge relațiile între medii la nivelul bazei", async () => {
-  const { saveManualReconciliation, cancelReconciliation } = await import("../../src/lib/reconciliation/store");
+  const { saveManualReconciliation: manualSave, cancelReconciliation: cancel } = await import("../../src/lib/reconciliation/store");
+  const saveManualReconciliation = (environment, transactionId, obligationId) => manualSave(environment, transactionId, obligationId, actorId);
+  const cancelReconciliation = (environment, id) => cancel(environment, id, actorId);
   const environment = "REAL";
   const periodStart = new Date("2026-01-01");
   const periodEnd = new Date("2026-01-31");

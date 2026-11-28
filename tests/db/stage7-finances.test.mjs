@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { beforeAll, afterAll, expect, it } from "vitest";
 import { createVerifiedTestPool } from "./test-database.mjs";
 
 let prisma;
+let actorId;
 let saveManualReconciliation;
 let cancelReconciliation;
 let getFinances;
@@ -11,11 +13,20 @@ beforeAll(async () => {
   await verified.pool.end();
   process.env.DATABASE_URL = verified.connectionString;
   ({ prisma } = await import("../../src/lib/prisma.ts"));
-  ({ saveManualReconciliation, cancelReconciliation } = await import("../../src/lib/reconciliation/store.ts"));
+  const { saveManualReconciliation: manualSave, cancelReconciliation: cancel } = await import("../../src/lib/reconciliation/store.ts");
+  actorId = (await prisma.user.create({ data: { email: `stage7-${randomUUID()}@p25.test` } })).id;
+  saveManualReconciliation = (environment, transactionId, obligationId) => manualSave(environment, transactionId, obligationId, actorId);
+  cancelReconciliation = (environment, id) => cancel(environment, id, actorId);
   ({ getFinances } = await import("../../src/lib/finances/data.ts"));
 });
 
-afterAll(async () => { await prisma?.$disconnect(); });
+afterAll(async () => {
+  if (actorId) {
+    await prisma.authAuditEvent.deleteMany({ where: { actorId } });
+    await prisma.user.delete({ where: { id: actorId } });
+  }
+  await prisma?.$disconnect();
+});
 
 it("permite plăți parțiale succesive și respinge depășirea concurentă a principalului", async () => {
   const environment = "DEMO";
@@ -42,6 +53,9 @@ it("permite plăți parțiale succesive și respinge depășirea concurentă a p
     expect(await balance()).toMatchObject({ paid: 0n, remaining: 10000n, status: "Neachitată" });
     expect((await getFinances("REAL")).balances.some((row) => row.id === obligation.id)).toBe(false);
     await expect(saveManualReconciliation("REAL", partial.id, obligation.id)).rejects.toThrow();
+    const { saveManualReconciliation: manualSave, cancelReconciliation: cancel } = await import("../../src/lib/reconciliation/store.ts");
+    await expect(manualSave(environment, partial.id, obligation.id, randomUUID())).rejects.toMatchObject({ code: "P2003" });
+    expect(await prisma.reconciliation.count({ where: { environment, transactionId: partial.id } })).toBe(0);
     await saveManualReconciliation(environment, partial.id, obligation.id);
     await expect(saveManualReconciliation(environment, partial.id, obligation.id)).rejects.toThrow(/deja/);
     expect(await balance()).toMatchObject({ paid: 4000n, remaining: 6000n, status: "Achitată parțial", penalty: 72n });
@@ -56,6 +70,8 @@ it("permite plăți parțiale succesive și respinge depășirea concurentă a p
     expect(await balance()).toMatchObject({
       paid: 10000n, remaining: 0n, status: "Achitată", penalty: final.transactionId === firstFinal.id ? 42n : 48n,
     });
+    await expect(cancel(environment, final.id, randomUUID())).rejects.toMatchObject({ code: "P2003" });
+    expect(await prisma.reconciliation.count({ where: { id: final.id, environment } })).toBe(1);
     await cancelReconciliation(environment, final.id);
     expect(await balance()).toMatchObject({ paid: 4000n, remaining: 6000n, status: "Achitată parțial", penalty: 72n });
   } finally {

@@ -2,31 +2,22 @@
 
 import { revalidatePath } from "next/cache";
 import { getAuthorizedContext } from "../../lib/authz";
-import { prisma } from "../../lib/prisma";
+import { setDemoDueDate, setDemoPenaltyRate } from "../../lib/finances/settings";
 
 export async function saveDemoPenalty(_previous: { message: string }, form: FormData) {
   const context = await getAuthorizedContext("DEMO");
   if (!context?.roles.includes("administrator")) return { error: true, message: "Acces interzis." };
 
   const field = (name: string) => String(form.get(name) ?? "").trim();
-  const environment = context.environment;
 
   if (field("operation") === "rate") {
     const rate = field("rate");
-    if (!rate) {
-      await prisma.penaltySetting.deleteMany({ where: { environment } });
-    } else {
-      const parts = /^(\d{1,3})(?:[.,](\d{1,2}))?$/.exec(rate);
-      const dailyBasisPoints = parts ? Number(parts[1]) * 100 + Number((parts[2] ?? "").padEnd(2, "0")) : -1;
-      if (dailyBasisPoints < 0 || dailyBasisPoints > 10000) {
-        return { error: true, message: "Introdu un procent zilnic între 0 și 100, cu maximum două zecimale." };
-      }
-      await prisma.penaltySetting.upsert({
-        where: { environment },
-        create: { environment, dailyBasisPoints },
-        update: { dailyBasisPoints },
-      });
+    const parts = /^(\d{1,3})(?:[.,](\d{1,2}))?$/.exec(rate);
+    const dailyBasisPoints = !rate ? null : parts ? Number(parts[1]) * 100 + Number((parts[2] ?? "").padEnd(2, "0")) : -1;
+    if (dailyBasisPoints !== null && (dailyBasisPoints < 0 || dailyBasisPoints > 10000)) {
+      return { error: true, message: "Introdu un procent zilnic între 0 și 100, cu maximum două zecimale." };
     }
+    await setDemoPenaltyRate(context.user.id, dailyBasisPoints);
     revalidatePath("/finante");
     return { message: "Procent salvat." };
   }
@@ -41,8 +32,8 @@ export async function saveDemoPenalty(_previous: { message: string }, form: Form
     return { error: true, message: "Scadență sau obligație invalidă." };
   }
 
-  const saved = await prisma.obligation.updateMany({ where: { environment, id }, data: { dueAt } });
-  if (!saved.count) return { error: true, message: "Obligația nu există în mediul activ." };
+  const saved = await setDemoDueDate(context.user.id, id, dueAt);
+  if (!saved) return { error: true, message: "Obligația nu există în mediul activ." };
   revalidatePath("/finante");
   return { message: "Scadență salvată." };
 }

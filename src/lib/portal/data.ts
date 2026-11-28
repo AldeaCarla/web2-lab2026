@@ -1,0 +1,62 @@
+import { obligationBalance } from "../finances/calculations";
+import { prisma } from "../prisma";
+import { portalDate, visibleObligation, visiblePayment } from "./interval";
+
+const environment = "REAL";
+const day = (date: Date) => date.toISOString().slice(0, 10);
+
+export async function loadMemberPortal(userId: string, now = new Date()) {
+  return prisma.$transaction(async (db) => {
+    const user = await db.user.findFirst({
+      where: { id: userId, disabledAt: null, grants: { some: { environment, role: { code: "membru" } } } },
+      select: { portalLink: { select: { memberId: true, environment: true } } },
+    });
+    if (!user?.portalLink || user.portalLink.environment !== environment) return null;
+    const { memberId } = user.portalLink;
+    const today = portalDate(day(now));
+    const assignments = await db.apartmentAssignment.findMany({
+      where: { environment, memberId, validFrom: { lte: today }, OR: [{ validTo: null }, { validTo: { gt: today } }] },
+      select: { id: true, apartmentId: true, validFrom: true, validTo: true, apartment: { select: { label: true } } },
+      take: 2,
+    });
+    if (assignments.length !== 1) return null;
+    const [assignment] = assignments;
+    const conflict = await db.apartmentAssignment.findFirst({
+      where: {
+        environment, id: { not: assignment.id },
+        validFrom: assignment.validTo ? { lt: assignment.validTo } : undefined,
+        AND: [
+          { OR: [{ apartmentId: assignment.apartmentId }, { memberId }] },
+          { OR: [{ validTo: null }, { validTo: { gt: assignment.validFrom } }] },
+        ],
+      },
+      select: { id: true },
+    });
+    if (conflict) return null;
+    const candidates = await db.obligation.findMany({
+      where: {
+        environment, apartmentId: assignment.apartmentId,
+        periodStart: { gte: assignment.validFrom, lte: today },
+        periodEnd: assignment.validTo ? { lt: assignment.validTo } : undefined,
+      },
+      select: {
+        periodStart: true, periodEnd: true, amountMinor: true,
+        reconciliations: { select: { transaction: { select: { bookedAt: true, amountMinor: true } } } },
+      },
+      orderBy: [{ periodStart: "desc" }, { id: "asc" }],
+    });
+    const obligations = candidates.filter(({ periodStart, periodEnd }) => visibleObligation(assignment, periodStart, periodEnd));
+    const payments = obligations.flatMap(({ periodStart, reconciliations }) =>
+      reconciliations.flatMap(({ transaction }) => visiblePayment(assignment, transaction.bookedAt)
+        && day(transaction.bookedAt) <= day(now) ? [{ ...transaction, periodStart }] : []),
+    ).sort((a, b) => b.bookedAt.getTime() - a.bookedAt.getTime());
+    return {
+      apartment: assignment.apartment.label,
+      obligations: obligations.map(({ periodStart, amountMinor, reconciliations }) => ({
+        periodStart, amountMinor,
+        ...obligationBalance(amountMinor, reconciliations.map(({ transaction }) => transaction).filter(({ bookedAt }) => day(bookedAt) <= day(now))),
+      })),
+      payments,
+    };
+  }, { isolationLevel: "RepeatableRead" });
+}
