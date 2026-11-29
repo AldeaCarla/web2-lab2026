@@ -60,6 +60,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
           detail={bank?.confirmed ? "Confirmat din extrase" : bank ? "Sold neconfirmat" : "Fără extrase pentru perioadă"} />
         <MetricCard label="Principal rămas de plată" value={money(metrics.remaining)} icon="file" />
       </section>
+      <section className="p25-metrics" aria-label="Penalități DEMO">
+        <MetricCard label="Penalitate calculată" value={metrics.penalty.gross === null ? "Necalculată" : money(metrics.penalty.gross)} icon="file" />
+        <MetricCard label="Penalitate anulată" value={metrics.penalty.waived === null ? "Necalculată" : money(metrics.penalty.waived)} icon="file" />
+        <MetricCard label="Penalitate rămasă" value={metrics.penalty.remaining === null ? "Necalculată" : money(metrics.penalty.remaining)} icon="file" />
+        {metrics.historicalPenalty !== null && <MetricCard label="Estimare istorică" value={money(metrics.historicalPenalty)} icon="file" />}
+      </section>
+      <p className="text-sm text-muted">Calcul la {metrics.penaltyReference} · Europe/Bucharest
+        {metrics.penalty.missing > 0 && ` · ${metrics.penalty.missing} obligații cu penalități necalculate`}
+      </p>
       {metrics.advanceMinor > BigInt(0) && <p>Avans disponibil la data curentă {money(metrics.advanceMinor)}</p>}
       {bank && !bank.confirmed && <p className="p25-notice p25-notice-warning">Sold neconfirmat. {bank.issues.join(". ")}.</p>}
       <DashboardCharts metrics={metrics} selection={selection} />

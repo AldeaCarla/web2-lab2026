@@ -61,7 +61,7 @@ it("permite plăți parțiale succesive și respinge depășirea concurentă a p
     expect(await prisma.reconciliation.count({ where: { environment, transactionId: partial.id } })).toBe(0);
     await saveManualReconciliation(environment, partial.id, obligation.id);
     await expect(saveManualReconciliation(environment, partial.id, obligation.id)).rejects.toThrow(/deja/);
-    expect(await balance()).toMatchObject({ paid: 4000n, remaining: 6000n, status: "Achitată parțial", penalty: 72n });
+    expect(await balance()).toMatchObject({ paid: 4000n, remaining: 6000n, status: "Achitată parțial", penalty: { historical: 72n, gross: null } });
 
     const attempts = await Promise.allSettled([firstFinal, alternateFinal].map(({ id }) => saveManualReconciliation(environment, id, obligation.id)));
     expect(attempts.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
@@ -71,7 +71,7 @@ it("permite plăți parțiale succesive și respinge depășirea concurentă a p
       where: { environment, obligationId: obligation.id, transactionId: { in: [firstFinal.id, alternateFinal.id] } },
     });
     expect(await balance()).toMatchObject({
-      paid: 10000n, remaining: 0n, status: "Achitată", penalty: final.transactionId === firstFinal.id ? 42n : 48n,
+      paid: 10000n, remaining: 0n, status: "Achitată", penalty: { historical: final.transactionId === firstFinal.id ? 42n : 48n, gross: null },
     });
     await expect(cancel(environment, final.id, randomUUID(), undefined, "Corecție verificată")).rejects.toThrow(/Acces interzis/);
     expect(await prisma.reconciliation.count({ where: { id: final.id, environment } })).toBe(1);

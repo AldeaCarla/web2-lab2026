@@ -15,7 +15,8 @@ export async function ReportsScreen({ environment, searchParams }: { environment
     Array.isArray(query.luna) ? "" : query.luna ?? null,
   );
   const association = reportAssociation(environment);
-  const report = selection && association ? await loadReport(environment, selection, association) : null;
+  const reference = new Date();
+  const report = selection && association ? await loadReport(environment, selection, association, reference) : null;
   const action = environment === "DEMO" ? "/rapoarte" : "/real/rapoarte";
   const document = report?.document;
   const error = !selection ? "Raport sau lună invalidă."
@@ -44,7 +45,7 @@ export async function ReportsScreen({ environment, searchParams }: { environment
         <button type="submit" className="p25-button">Afișează</button>
         {selection && document && !error && (
           <a className="p25-secondary"
-            href={`/api/reports/${environment.toLowerCase()}?raport=${selection.kind}&luna=${selection.month}`}>
+            href={`/api/reports/${environment.toLowerCase()}?raport=${selection.kind}&luna=${selection.month}&referinta=${encodeURIComponent(reference.toISOString())}`}>
             Descarcă PDF
           </a>
         )}

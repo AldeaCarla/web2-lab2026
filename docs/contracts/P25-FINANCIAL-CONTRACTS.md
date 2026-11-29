@@ -61,6 +61,7 @@ Acestea sunt reguli de lucru pentru revizuire. Marcajul „propus” nu reprezin
 ### 2.6 Penalități și corecții
 
 - Regulile de penalizare sunt configurabile și nu se codifică valori presupuse (D-005).
+- D-021 aprobă fluxul DEMO: scadență explicită, grație calendaristică, procent și plafon versionate, tranșe efective, anulări și corecții auditate. Tabelele de penalități sunt limitate la DEMO. Încasările sting principalul. Penalitățile rămân creanțe distincte față de mișcările bancare.
 - Statutul aplicabil, scadența/perioada de grație, procentul, plafonul, baza de calcul, acumularea, ordinea principal/penalitate și rotunjirea depind de confirmările Q-005–Q-008.
 - **Propunere:** fiecare calcul păstrează regula și datele de intrare folosite; o corecție păstrează motivul și legătura cu calculul anterior. Nu se rescrie în tăcere istoricul deja raportat.
 - Corectarea, recalcularea retroactivă, efectul asupra plăților deja alocate și autoritatea de aprobare rămân Q-014 și necesită administratorul/contabilul.

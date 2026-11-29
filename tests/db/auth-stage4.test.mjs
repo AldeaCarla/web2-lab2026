@@ -255,7 +255,8 @@ describe.skipIf(process.env.P25_TEST_MODE !== "1")("Etapa 4 — autentificare ș
       const portal = await loadMemberPortal(current.id, asOf);
       expect(portal).toEqual({
         apartment: label,
-        obligations: [{ periodStart: day("2041-04-01"), amountMinor: 6000n, paid: 3000n, remaining: 3000n, status: "Achitată parțial" }],
+        obligations: [{ periodStart: day("2041-04-01"), amountMinor: 6000n, paid: 3000n, remaining: 3000n, status: "Achitată parțial",
+          penalty: { gross: null, waived: null, remaining: null } }],
         payments: [{ bookedAt: day("2041-03-15"), amountMinor: 2000n, periodStart: day("2041-04-01") }],
       });
 
@@ -321,6 +322,7 @@ describe.skipIf(process.env.P25_TEST_MODE !== "1")("Etapa 4 — autentificare ș
 
   it("auditează modificarea scadenței doar pentru administrator în mediul DEMO", async () => {
     const { setDemoDueDate } = await import("../../src/lib/finances/settings");
+    const { getFinances } = await import("../../src/lib/finances/data");
     const cashier = await createUser("penalty-cashier", "casier");
     const environment = "DEMO";
     const apartment = await prisma.apartment.create({ data: { environment, label: "T9-scadență-" + suffix } });
@@ -332,12 +334,13 @@ describe.skipIf(process.env.P25_TEST_MODE !== "1")("Etapa 4 — autentificare ș
     try {
       await expect(setDemoDueDate(cashier.id, obligation.id, dueAt)).rejects.toThrow(/Acces/);
       expect(await prisma.authAuditEvent.count({ where: { actorId: cashier.id } })).toBe(0);
-      expect(await setDemoDueDate(actorId, obligation.id, dueAt)).toBe(true);
+      const version = (await getFinances(environment)).balances.find(row => row.id === obligation.id).version;
+      await expect(setDemoDueDate(actorId, obligation.id, dueAt, version)).resolves.toBeUndefined();
       expect(await prisma.obligation.findUnique({ where: { id_environment: { id: obligation.id, environment } } })).toMatchObject({ dueAt });
       expect(await prisma.authAuditEvent.findFirst({ where: { actorId, action: "penalty.dueDate.changed" } })).toMatchObject({
         scope: "DEMO", details: { obligationId: obligation.id, previous: null, next: "2079-07-12" },
       });
-      expect(await setDemoDueDate(actorId, randomUUID(), dueAt)).toBe(false);
+      await expect(setDemoDueDate(actorId, randomUUID(), dueAt, version)).rejects.toThrow(/nu există/);
       expect(await prisma.authAuditEvent.count({ where: { actorId, action: "penalty.dueDate.changed" } })).toBe(1);
     } finally {
       await prisma.obligation.delete({ where: { id_environment: { id: obligation.id, environment } } });

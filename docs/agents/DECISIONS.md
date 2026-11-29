@@ -26,6 +26,7 @@ Deciziile D-019 și D-020 sunt detaliate în [Reconciliere avansată](decisions/
 - D-016 · Portal de membru REAL și audit pe domenii
 - D-017 · Identitate vizuală comună și dashboard DEMO
 - D-018 · Formate bancare sintetice și deduplicare pe cont
+- D-021 · Penalități DEMO versionate și ajustări istorice
 
 ### [Reconciliation](decisions/reconciliation.md)
 - D-019 · Date efective pentru alocări și realocări
@@ -118,6 +119,7 @@ Deciziile D-019 și D-020 sunt detaliate în [Reconciliere avansată](decisions/
 - **Why:** Etapa 7 demonstrează plățile parțiale și costurile bancare prin datele existente, cu o estimare ușor de verificat pentru penalități.
 - **Evidence:** Aprobarea explicită a utilizatorului pentru planul minimal, reducerea scopului Etapei 7 și formula didactică, 2026-11-28. D-014 înlocuiește regula D-013 de unicitate pe obligație și egalitatea obligatorie a sumelor la asocierea manuală.
 
+- **Aplicare de la Etapa 9.4:** D-021 definește noul calcul al penalităților DEMO. Formula de aici rămâne disponibilă pentru estimarea istorică.
 
 ## D-015 · Rapoarte și export PDF la cerere
 - **Status:** approved
@@ -142,3 +144,12 @@ Deciziile D-019 și D-020 sunt detaliate în [Reconciliere avansată](decisions/
 - **Rule:** Formatele sintetice P25 CSV și XLSX au parsere separate, un singur cont RON per document și previzualizare fără scrieri. Activarea inițială este limitată la domeniul logic DEMO în p25_test. SHA-256 deduplică documentele, ID-ul stabil deduplică tranzacțiile în cont, iar amprenta identifică doar candidați pentru confirmare manuală. Aparițiile se leagă unu-la-unu de tranzacțiile canonice. Importul concurent se serializează pe cont, cu revalidare și audit atomic. Suprapunerile verificate pot adăuga doar zile neacoperite, iar soldurile derivate se marchează distinct. Diferențele constatate blochează importul, soldurile lipsă disjuncte și golurile rămân neconfirmate. Istoricul, importurile Bloc A și regulile REAL se păstrează.
 - **Why:** Demonstrează importul reproductibil și conservarea soldurilor fără a pretinde compatibilitate cu extrase autentice.
 - **Evidence:** Aprobarea explicită a celor patru decizii tehnice și a condițiilor de implementare pentru Etapa 9.2.
+
+
+## D-021 · Penalități DEMO versionate și ajustări istorice
+- **Status:** approved
+- **Rule:** Administratorul DEMO confirmă publicarea unor politici imuabile, cu efect cel mai devreme din ziua următoare în Europe/Bucharest. Grația este în zile calendaristice, iar procentul zilnic și plafonul sunt configurabile la 0–100% cu două zecimale. Scadența, grația și plafonul se fixează la prima acumulare pozitivă. Procentul zilnic urmează fiecare versiune efectivă. Calculul folosește principalul restant și plafonul raportat la principalul inițial, aritmetică exactă și o singură rotunjire la ban, cu jumătățile în sus. O tranșă confirmată sau eliberată influențează penalitatea începând cu ziua următoare datei efective din D-019/D-020. Estimarea veche rămâne istorică. REAL rămâne necalculată.
+- **Ajustări:** Anulările integrale sau parțiale și corecțiile lor sunt justificate și auditate atomic. Operația închide calculul până în ziua civilă inclusiv și păstrează acumulatorul exact. O alocare confirmată mai târziu poate influența zilele deschise. Anularea păstrează plafonul consumat. Încasările se alocă principalului.
+- **Vizibilitate:** Administratorul modifică, iar casierul consultă. Ecranul și PDF-ul folosesc același calcul pentru aceeași selecție, referință și date sursă. Portalul aplică D-016 și exclude motivele interne. Calculul rămâne separat de soldul bancar.
+- **Why:** Permite demonstrarea unui calcul verificabil și păstrează efectele financiare deja închise.
+- **Evidence:** Aprobarea celor opt decizii funcționale și a raportului tehnic al Etapei 9.4, inclusiv cele trei clarificări.

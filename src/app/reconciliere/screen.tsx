@@ -134,6 +134,7 @@ export async function ReconciliationScreen({ environment, searchParams }: {
               const allocations = row.reconciliations.filter((item) =>
                 allocationPayments([item], now).reduce((sum, payment) => sum + payment.amountMinor, BigInt(0)) > BigInt(0));
               const suggestion = suggestions.get(row.id);
+              const version = allocationVersion(row.reconciliations, row.returns);
               return (
                 <tr className="border-t border-sage align-top" key={row.id}>
                   <td className="whitespace-nowrap p-3">{dayFormat.format(row.bookedAt)}</td>
@@ -168,8 +169,8 @@ export async function ReconciliationScreen({ environment, searchParams }: {
                         <input className={fieldClass} name="reason" placeholder="Justificare" aria-label="Justificare identificare" maxLength={200} required />
                       </ActionForm>
                     </details>}
-                    {eligible && available.length > 0 && <AllocationForm action={action} transactionId={row.id}
-                      version={allocationVersion(row.reconciliations, row.returns)} advance={!!row.identification} fieldClass={fieldClass}
+                    {eligible && available.length > 0 && <AllocationForm key={version} action={action} transactionId={row.id}
+                      version={version} advance={!!row.identification} fieldClass={fieldClass}
                       obligations={available.map((item) => ({
                         value: item.id + ":" + allocationVersion(item.reconciliations),
                         label: item.apartment.label + " · " + formatDemoPeriod(item.periodStart) + " · rămas " + formatMinorAsRon(item.remaining),

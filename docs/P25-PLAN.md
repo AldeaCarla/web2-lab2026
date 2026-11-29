@@ -1,6 +1,6 @@
 # P25 — Plan de implementare
 
-**Status:** planul oficial BUILD GENERAL P25 este aprobat. Etapele 0–9.3 sunt încheiate. Urmează Etapa 9.4, care nu a fost începută. Modelul Etapei 2 rămâne o bază de proiectare. Schema implementată, regulile aprobate și funcțiile amânate sunt descrise în etapele de mai jos.
+**Status:** planul oficial BUILD GENERAL P25 este aprobat. Etapele 0–9.3 sunt încheiate. Etapa 9.4 este implementată și verificată în mediul izolat. Urmează aprobarea commitului local. Modelul Etapei 2 rămâne o bază de proiectare. Schema implementată, regulile aprobate și funcțiile amânate sunt descrise în etapele de mai jos.
 
 **Scop:** aplicație web pentru o singură asociație per instalare, fără multi-tenancy. P25 gestionează importul extraselor, tranzacțiile, obligațiile și plățile, modulul complet de cheltuieli, reconcilierea, penalitățile configurabile, rapoartele și portalul membrilor.
 
@@ -107,7 +107,8 @@ Raportul de reconciliere trebuie să închidă exact: **sold inițial + încasă
 9.1. **Redesign UI/UX — închis:** identitate vizuală comună, navigare adaptată la rol și ecran, fluxuri de autentificare restilizate, dashboard DEMO cu indicatori și grafice și portal optimizat pentru telefon. Verificările tehnice și validarea vizuală și manuală au fost confirmate. Vezi [DS-002](design/DESIGN.md#ds-002--redesign-uiux-etapa-91).
 9.2. **Formate bancare și deduplicare avansată — finalizată tehnic:** profilurile sintetice CSV/XLSX au fost validate manual în `p25_test`. Backupul privat a fost verificat prin restaurare. Migrarea a trecut probele pe copia izolată și a fost aplicată în `p25_demo_stage5`, fără migrări restante, cu datele și indicatorii Bloc A păstrați. Verificarea manuală a aplicației principale a fost finalizată. Backupul și copia izolată sunt păstrate. Compatibilitatea cu exporturi autentice rămâne neconfirmată, iar o asociație reală nu a validat fluxul. Vezi [ghidul Etapei 9.2](demo/STAGE92-BANKING.md).
 9.3. **Potrivire avansată și alocări — finalizată:** identificare explicabilă, alocări pe tranșe, avansuri și returnări conform D-019 și D-020. Au trecut 49 de teste unitare și 38 PostgreSQL. Pe setul sintetic, 64 din 80 de plăți au fost potrivite automat corect (80%), cu zero potriviri automate greșite. Validarea manuală în `p25_test`, restaurarea backupului, migrarea pe copia izolată și în `p25_demo_stage5` și validarea manuală a aplicației principale sunt confirmate. Datele istorice și totalurile Bloc A au fost păstrate. Cheia HMAC DEMO este configurată persistent și privat, iar automatizările REAL rămân dezactivate. Compatibilitatea cu extrase autentice și validarea de către o asociație reală rămân neconfirmate. Vezi [ghidul Etapei 9.3](demo/STAGE93-ALLOCATIONS.md).
-9.4. **Următoarea etapă — neîncepută.**
+9.4. **Penalități DEMO — implementare în dezvoltare:** politici versionate, scadență și grație, plafon, calcul pe tranșe, anulări, corecții și integrare cu rapoartele. Validarea manuală a utilizatorului și verificările tehnice izolate sunt consemnate separat. Commitul local și migrarea bazei principale așteaptă aprobările respective. Vezi [ghidul Etapei 9.4](demo/STAGE94-PENALTIES.md).
+9.5. **Cenzor, notificări și portal — neîncepută.**
 10. **Testare și livrare:** teste Vitest și Playwright, GitHub Actions, Docker și documentație. Deploy-ul necesită o aprobare separată.
 
 ## Întrebări deschise

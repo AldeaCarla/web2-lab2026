@@ -37,7 +37,7 @@ export default async function MemberPortal() {
                 <th scope="row" role="rowheader" className="font-medium capitalize whitespace-nowrap">{formatDemoPeriod(row.periodStart)}</th>
                 <td role="cell" data-label="Datorat" className="whitespace-nowrap">{formatMinorAsRon(row.amountMinor)}</td><td role="cell" data-label="Achitat" className="whitespace-nowrap">{formatMinorAsRon(row.paid)}</td>
                 <td role="cell" data-label="Rămas"><span className={`p25-status ${row.remaining === BigInt(0) ? "p25-status-good" : row.paid > BigInt(0) ? "p25-status-partial" : "p25-status-open"}`}>{formatMinorAsRon(row.remaining)}<span className="sr-only"> · {row.status}</span></span></td>
-                <td role="cell" data-label="Penalități" className="text-muted">Necalculate</td>
+                <td role="cell" data-label="Penalități" className="text-muted">{row.penalty.remaining === null ? "Necalculată" : formatMinorAsRon(row.penalty.remaining)}</td>
               </tr>)}</tbody>
             </table>
           </div>}

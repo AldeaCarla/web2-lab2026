@@ -2,11 +2,39 @@ import { AppShell } from "../ui/shell";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auditActions, auditDetails, auditScopeLabels, auditScopes } from "../../lib/audit";
+import { formatMinorAsRon } from "../../lib/demo-dashboard-data";
 import { getAuthorizedContext } from "../../lib/authz";
 import { prisma } from "../../lib/prisma";
 
 export const dynamic = "force-dynamic";
 const pageSize = 50;
+
+const moneyLabels = {
+  amountMinor: "Sumă",
+  grossMinor: "Penalitate calculată",
+  remainingMinor: "Penalitate rămasă",
+} as const;
+
+function financialDetails(details: Record<string, unknown>) {
+  const fields: { label: string; value: string }[] = Object.entries(moneyLabels).flatMap(([key, label]) => {
+    const value = details[key];
+    return typeof value === "string" && /^-?\d+$/.test(value)
+      ? [{ label, value: formatMinorAsRon(BigInt(value)) }]
+      : [];
+  });
+  for (const [key, label] of [["dailyBasisPoints", "Procent zilnic"], ["capBasisPoints", "Plafon"]] as const) {
+    const rate = details[key];
+    if (typeof rate === "number" && Number.isInteger(rate)) {
+      const percent = new Intl.NumberFormat("ro-RO", { maximumFractionDigits: 2 }).format(rate / 100);
+      fields.push({ label, value: `${percent}%` });
+    }
+  }
+  if (typeof details.graceDays === "number") {
+    fields.push({ label: "Grație", value: `${details.graceDays} ${details.graceDays === 1 ? "zi" : "zile"}` });
+  }
+  if (typeof details.startsOn === "string") fields.push({ label: "Intrare în vigoare", value: details.startsOn });
+  return fields;
+}
 
 export default async function AuditPage({ searchParams }: {
   searchParams: Promise<{ action?: string | string[]; page?: string | string[] }>;
@@ -44,14 +72,26 @@ export default async function AuditPage({ searchParams }: {
         <table className="w-full text-left text-sm">
           <thead><tr>{["Data", "Utilizator", "Domeniu", "Acțiune", "Detalii"].map((header) =>
             <th key={header} scope="col" className="p-3">{header}</th>)}</tr></thead>
-          <tbody>{events.slice(0, pageSize).map((event) => <tr key={event.id} className="border-t align-top">
-            <td className="p-3">{date.format(event.createdAt)}</td><td className="p-3 font-mono text-xs">{event.actorId}</td>
-            <td className="p-3">{auditScopeLabels[event.scope]}</td>
-            <td className="p-3">{auditActions.find(({ code }) => code === event.action)?.label ?? "Eveniment istoric"}</td>
-            <td className="p-3"><code className="break-all text-xs">{JSON.stringify({
-              ...(event.targetId ? { contVizat: event.targetId } : {}), ...auditDetails(event.action, event.details),
-            })}</code></td>
-          </tr>)}</tbody>
+          <tbody>{events.slice(0, pageSize).map((event) => {
+            const details = { ...(event.targetId ? { contVizat: event.targetId } : {}), ...auditDetails(event.action, event.details) };
+            const financial = financialDetails(details);
+            return <tr key={event.id} className="border-t align-top">
+              <td className="p-3">{date.format(event.createdAt)}</td><td className="p-3 font-mono text-xs">{event.actorId}</td>
+              <td className="p-3">{auditScopeLabels[event.scope]}</td>
+              <td className="p-3">{auditActions.find(({ code }) => code === event.action)?.label ?? "Eveniment istoric"}</td>
+              <td className="p-3">
+                {financial.length > 0 && <dl className="grid gap-1 text-sm">
+                  {financial.map(({ label, value }) => <div key={label} className="flex flex-wrap gap-x-2">
+                    <dt>{label}</dt><dd className="whitespace-nowrap font-medium">{value}</dd>
+                  </div>)}
+                </dl>}
+                {Object.keys(details).length > 0 && <details className="mt-1">
+                  <summary className="cursor-pointer text-xs text-forest">Detalii tehnice</summary>
+                  <code className="break-all text-xs">{JSON.stringify(details)}</code>
+                </details>}
+              </td>
+            </tr>;
+          })}</tbody>
         </table>
       </div>}
     <nav className="flex gap-4 text-sm" aria-label="Pagini jurnal">

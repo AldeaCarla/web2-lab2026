@@ -5,6 +5,7 @@ import { getAuthorizedContext, type AppEnvironment } from "../../lib/authz";
 import { formatDemoPeriod, formatMinorAsRon } from "../../lib/demo-dashboard-data";
 import { getFinances } from "../../lib/finances/data";
 import { ActionForm } from "../reconciliere/action-form";
+import { civilDay } from "../../lib/finances/penalties";
 import { saveDemoPenalty } from "./actions";
 
 const dateFormat = new Intl.DateTimeFormat("ro-RO", { dateStyle: "short", timeZone: "UTC" });
@@ -15,9 +16,14 @@ export async function FinanceScreen({ environment }: { environment: AppEnvironme
   const context = await getAuthorizedContext(environment);
   if (!context?.roles.some((role) => role === "administrator" || role === "casier")) notFound();
 
-  const data = await getFinances(environment);
   const canEditPenalty = environment === "DEMO" && context.roles.includes("administrator");
+  const data = await getFinances(environment, undefined, canEditPenalty);
   const zero = BigInt(0);
+  const adjustable = canEditPenalty ? data.balances.filter(item => item.adjustments.length > 0 || (item.penalty.remaining ?? zero) > zero) : [];
+  const adjustableIds = new Set(adjustable.map(item => item.id));
+  const showHistorical = data.balances.some(item => item.penalty.historical !== null);
+  const columns = ["Apartament", "Perioadă", "Datorat", "Achitat", "Rămas", "Stare", "Scadență", "Penalități",
+    ...(showHistorical ? ["Estimare istorică"] : [])];
   const totals = data.balances.reduce((sum, item) => ({
     due: sum.due + item.amountMinor, paid: sum.paid + item.paid, remaining: sum.remaining + item.remaining,
     settled: sum.settled + Number(item.status === "Achitată"),
@@ -43,54 +49,108 @@ export async function FinanceScreen({ environment }: { environment: AppEnvironme
       </dl>
 
       <section className="grid gap-3">
-        <h2 className="text-xl font-semibold">Obligații și penalități estimate</h2>
-        {environment === "DEMO" ? (
-          <p className="text-sm text-slate-700">Calcul la {dateFormat.format(data.asOf)} · Procent zilnic {data.dailyBasisPoints === null
-            ? "neconfigurat" : `${rateFormat.format(data.dailyBasisPoints / 100)}%`} · Regulă didactică</p>
-        ) : <p className="text-sm text-slate-700">Penalitățile REAL sunt necalculate până la confirmarea regulilor aplicabile.</p>}
+        <h2 className="text-xl font-semibold">Obligații și penalități</h2>
+        <p className="text-sm text-slate-700">{environment === "DEMO"
+          ? `Calcul la ${civilDay(data.asOf)} · Europe/Bucharest`
+          : "Penalitățile REAL sunt necalculate până la confirmarea regulilor aplicabile."}</p>
+        {data.settings.policies.length > 0 && <ul className="p25-card text-sm">
+          {data.settings.policies.map(policy => <li key={policy.id}>
+            {policy.startsOn.toISOString().slice(0, 10)} · {rateFormat.format(policy.dailyBasisPoints / 100)}% pe zi ·
+            plafon {rateFormat.format(policy.capBasisPoints / 100)}% · grație {policy.graceDays} {policy.graceDays === 1 ? "zi" : "zile"}
+          </li>)}
+        </ul>}
         {canEditPenalty && (
-          <ActionForm action={saveDemoPenalty} label="Salvează procentul">
-            <input type="hidden" name="operation" value="rate" />
-            <label className="grid gap-1 text-sm">
-              Procent zilnic DEMO (%)
-              <input key={data.dailyBasisPoints} className={field} name="rate" inputMode="decimal" maxLength={6}
-                defaultValue={data.dailyBasisPoints === null ? "" : rateFormat.format(data.dailyBasisPoints / 100)} />
+          <ActionForm action={saveDemoPenalty} label="Publică politica">
+            <input type="hidden" name="operation" value="policy" />
+            <label className="grid gap-1 text-sm">Data intrării în vigoare<input className={field} name="startsOn" type="date" required /></label>
+            <label className="grid gap-1 text-sm">Procent zilnic (%)
+              <input className={field} name="rate" inputMode="decimal" required
+                defaultValue={data.settings.legacyRate === null ? "" : rateFormat.format(data.settings.legacyRate / 100)} />
             </label>
-            <p className="text-sm text-muted">Lasă câmpul gol pentru a dezactiva estimarea.</p>
+            <label className="grid gap-1 text-sm">Plafon (% din principalul inițial)<input className={field} name="cap" inputMode="decimal" required /></label>
+            <label className="grid gap-1 text-sm">Zile de grație<input className={field} name="grace" type="number" min="0" step="1" required /></label>
+            <label className="flex items-center gap-2 text-sm"><input name="confirm" type="checkbox" required />
+              Confirm data și valorile. Politica publicată este definitivă.
+            </label>
           </ActionForm>
         )}
-        <div className="overflow-x-auto rounded-xl border border-sage bg-surface shadow-sm" tabIndex={0} role="region" aria-label="Tabel">
+        <p className="text-xs text-muted sm:hidden">Derulează tabelul orizontal pentru a vedea toate coloanele.</p>
+        <div className="min-w-0 overflow-x-auto rounded-xl border border-sage bg-surface shadow-sm" tabIndex={0} role="region" aria-label="Obligații și penalități">
           <table className="w-full text-left text-sm">
             <thead className="bg-sage/55"><tr>
-              {["Apartament", "Perioadă", "Datorat", "Achitat", "Rămas", "Stare", "Scadență", "Penalitate estimată"].map((label) => (
-                <th scope="col" className="p-3" key={label}>{label}</th>
+              {columns.map((label) => (
+                <th scope="col" className="p-2" key={label}>{label}</th>
               ))}
             </tr></thead>
             <tbody>
               {data.balances.map((item) => (
                 <tr key={item.id} className="border-t border-sage align-top">
-                  <td className="p-3">{item.apartment.label}</td>
-                  <td className="p-3">{formatDemoPeriod(item.periodStart)}</td>
-                  <td className="whitespace-nowrap p-3">{formatMinorAsRon(item.amountMinor)}</td>
-                  <td className="whitespace-nowrap p-3">{formatMinorAsRon(item.paid)}</td>
-                  <td className="whitespace-nowrap p-3">{formatMinorAsRon(item.remaining)}</td>
-                  <td className="p-3"><span className={`p25-status ${item.status === "Achitată" ? "p25-status-good" : item.status === "Achitată parțial" ? "p25-status-partial" : "p25-status-open"}`}>{item.status}</span></td>
-                  <td className="p-3">{canEditPenalty ? (
+                  <th scope="row" className="min-w-32 p-2 text-left font-medium">{item.apartment.label}
+                    {adjustableIds.has(item.id) && <a href={`#ajustare-${item.id}`} className="mt-1 block text-xs font-normal text-forest underline">Ajustări și istoric</a>}
+                  </th>
+                  <td className="p-2">{formatDemoPeriod(item.periodStart)}</td>
+                  <td className="whitespace-nowrap p-2">{formatMinorAsRon(item.amountMinor)}</td>
+                  <td className="whitespace-nowrap p-2">{formatMinorAsRon(item.paid)}</td>
+                  <td className="whitespace-nowrap p-2">{formatMinorAsRon(item.remaining)}</td>
+                  <td className="p-2"><span className={`p25-status ${item.status === "Achitată" ? "p25-status-good" : item.status === "Achitată parțial" ? "p25-status-partial" : "p25-status-open"}`}>{item.status}</span></td>
+                  <td className="p-2">{canEditPenalty && !item.penalty.terms ? (
                     <ActionForm action={saveDemoPenalty} label="Salvează scadența">
                       <input type="hidden" name="operation" value="dueDate" />
                       <input type="hidden" name="id" value={item.id} />
+                      <input type="hidden" name="version" value={item.version} />
                       <input key={item.dueAt?.toISOString()} className={field} aria-label={`Scadență pentru ${item.apartment.label}, ${formatDemoPeriod(item.periodStart)}`}
                         name="date" type="date" defaultValue={item.dueAt?.toISOString().slice(0, 10)} />
                     </ActionForm>
                   ) : item.dueAt ? dateFormat.format(item.dueAt) : "—"}</td>
-                  <td className="whitespace-nowrap p-3">{item.penalty === null ? "Necalculată" : formatMinorAsRon(item.penalty)}</td>
+                  <td className="min-w-44 p-2">
+                    {item.penalty.gross === null ? "Necalculată" : (
+                      <dl className="grid grid-cols-[auto_1fr] gap-x-2 text-xs">
+                        <dt>Calculată</dt><dd className="whitespace-nowrap text-right">{formatMinorAsRon(item.penalty.gross)}</dd>
+                        <dt>Anulată</dt><dd className="whitespace-nowrap text-right">{formatMinorAsRon(item.penalty.waived!)}</dd>
+                        <dt>Rămasă</dt><dd className="whitespace-nowrap text-right font-semibold">{formatMinorAsRon(item.penalty.remaining!)}</dd>
+                      </dl>
+                    )}
+                  </td>
+                  {showHistorical && <td className="whitespace-nowrap p-2">{item.penalty.historical === null ? "—" : formatMinorAsRon(item.penalty.historical)}</td>}
                 </tr>
               ))}
-              {!data.balances.length && <tr><td colSpan={8} className="p-3">Nicio obligație în mediul activ.</td></tr>}
+              {!data.balances.length && <tr><td colSpan={columns.length} className="p-2">Nicio obligație în mediul activ.</td></tr>}
             </tbody>
           </table>
         </div>
       </section>
+
+      {adjustable.length > 0 && <section className="grid min-w-0 gap-3">
+        <h2 className="text-xl font-semibold">Ajustări și istoricul penalităților</h2>
+        {adjustable.map(item => <details key={item.id} className="p25-card">
+          <summary className="cursor-pointer font-medium">{item.apartment.label} · {formatDemoPeriod(item.periodStart)}</summary>
+          <div id={`ajustare-${item.id}`} className="scroll-mt-6">
+            <ul className="my-2 grid gap-2">
+              {item.adjustments.map(event => <li key={event.id}>
+                {event.day.toISOString().slice(0, 10)} · {event.reversalId ? "Corecție" : "Anulare"} · {formatMinorAsRon(event.amountMinor)}
+                <br />Calculată {formatMinorAsRon(event.grossMinor)} · Rămasă {formatMinorAsRon(event.remainingMinor)}
+                <br />Autor {data.adjustmentAuthors.get(event.actorId)?.trim() || event.actorId} · {event.reason}
+                {data.adjustmentAuthors.get(event.actorId)?.trim() && <code className="block break-all text-xs text-muted">{event.actorId}</code>}
+              </li>)}
+            </ul>
+            <ActionForm action={saveDemoPenalty} label="Confirmă ajustarea">
+              <input type="hidden" name="operation" value="adjust" />
+              <input type="hidden" name="id" value={item.id} />
+              <input type="hidden" name="version" value={item.version} />
+              <label className="grid gap-1">Operație
+                <select name="reversal" className={field}>
+                  <option value="">Anulare</option>
+                  {item.adjustments.filter(event => !event.reversalId).map(event => <option key={event.id} value={event.id}>
+                    Corectează {event.day.toISOString().slice(0, 10)} · {formatMinorAsRon(event.amountMinor)}
+                  </option>)}
+                </select>
+              </label>
+              <label className="grid gap-1">Sumă (lei)<input name="amount" inputMode="decimal" className={field} required /></label>
+              <label className="grid gap-1">Motiv<textarea name="reason" maxLength={200} className={field} required /></label>
+            </ActionForm>
+          </div>
+        </details>)}
+      </section>}
 
       <section className="grid gap-3">
         <h2 className="text-xl font-semibold">Ieșiri bancare pe lună și categorie</h2>

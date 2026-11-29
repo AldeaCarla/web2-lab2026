@@ -29,6 +29,8 @@ model User {
   createdAt   DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
+  penaltyPolicies PenaltyPolicyVersion[]
+  penaltyAdjustments PenaltyAdjustment[]
   portalLink PortalMemberLink?
   grants UserRole[]
   sessions Session[]
@@ -280,6 +282,8 @@ model Obligation {
 
   apartment       Apartment        @relation(fields: [apartmentId, environment], references: [id, environment], onDelete: Restrict)
   reconciliations Reconciliation[]
+  penaltyAssessment PenaltyAssessment?
+  penaltyAdjustments PenaltyAdjustment[]
 
   @@id([id, environment])
   @@unique([id, environment, apartmentId])
@@ -435,4 +439,57 @@ model ApartmentIbanRule {
 model PenaltySetting {
   environment      Environment @id
   dailyBasisPoints Int
+}
+
+model PenaltyPolicyVersion {
+  id String @id @default(uuid()) @db.Uuid
+  environment Environment
+  startsOn DateTime @db.Date
+  dailyBasisPoints Int
+  capBasisPoints Int
+  graceDays Int
+  actorId String @db.Uuid
+  recordedAt DateTime @db.Timestamptz(6)
+  actor User @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  assessments PenaltyAssessment[]
+
+  @@unique([environment, startsOn])
+  @@unique([id, environment])
+}
+
+model PenaltyAssessment {
+  obligationId String @db.Uuid
+  environment Environment
+  policyId String @db.Uuid
+  dueAt DateTime @db.Date
+  firstDay DateTime @db.Date
+  principalMinor BigInt
+  graceDays Int
+  capBasisPoints Int
+  obligation Obligation @relation(fields: [obligationId, environment], references: [id, environment], onDelete: Restrict)
+  policy PenaltyPolicyVersion @relation(fields: [policyId, environment], references: [id, environment], onDelete: Restrict)
+
+  @@id([obligationId, environment])
+}
+
+model PenaltyAdjustment {
+  id String @id @default(uuid()) @db.Uuid
+  obligationId String @db.Uuid
+  environment Environment
+  amountMinor BigInt
+  grossMinor BigInt
+  remainingMinor BigInt
+  rawNumerator Decimal @db.Decimal(30, 0)
+  day DateTime @db.Date
+  recordedAt DateTime @db.Timestamptz(6)
+  reason String
+  actorId String @db.Uuid
+  reversalId String? @db.Uuid
+  obligation Obligation @relation(fields: [obligationId, environment], references: [id, environment], onDelete: Restrict)
+  actor User @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  reversal PenaltyAdjustment? @relation("PenaltyCorrection", fields: [reversalId, obligationId, environment], references: [id, obligationId, environment], onDelete: Restrict)
+  corrections PenaltyAdjustment[] @relation("PenaltyCorrection")
+
+  @@unique([id, obligationId, environment])
+  @@index([obligationId, environment, recordedAt])
 }

@@ -1,6 +1,9 @@
 import { allocationPayments, availableTranches } from "./reconciliation/allocation-history";
 import { dashboardMetrics } from "./dashboard-presentation";
-import { reportObligation } from "./reports/model";
+import { obligationBalance } from "./finances/calculations";
+import { loadPenaltySettings, obligationPenalty, penaltyRelations } from "./finances/penalty-data";
+import { civilDay, sumPenalties } from "./finances/penalties";
+import { reportMonth } from "./reports/model";
 import { prisma } from "./prisma";
 import { importEnvironment, stage5BankLabel } from "./imports/scope.mjs";
 
@@ -86,15 +89,16 @@ export async function getDemoDashboardMetrics(selection: string, asOf = new Date
     });
     const obligations = await db.obligation.findMany({
       where: { environment: "DEMO" },
-      select: {
-        amountMinor: true, periodStart: true,
-        reconciliations: { include: { releases: true } },
-      },
+      include: penaltyRelations,
     });
-    const balances = obligations.map(({ amountMinor, periodStart, reconciliations }) => ({
-      amountMinor, periodStart,
-      ...reportObligation(amountMinor, null, null, allocationPayments(reconciliations, asOf), asOf),
+    const settings = await loadPenaltySettings(db, "DEMO");
+    const balances = obligations.map(obligation => ({
+      periodStart: obligation.periodStart, amountMinor: obligation.amountMinor,
+      ...obligationBalance(obligation.amountMinor, allocationPayments(obligation.reconciliations, asOf)),
+      penalty: obligationPenalty(obligation, settings, asOf),
     }));
+    const selected = balances.filter(row => selection === "toate" || reportMonth(row.periodStart) === selection);
+    const historical = selected.filter(row => row.penalty.historical !== null);
     const advances = await db.transaction.findMany({
       where: { environment: "DEMO", identification: { isNot: null }, OR: [{ wrongTransferAt: null }, { wrongTransferAt: { gt: asOf } }], amountMinor: { gt: BigInt(0) }, bookedAt: { lte: asOf } },
       include: { reconciliations: { include: { releases: true } }, returns: true },
@@ -102,6 +106,10 @@ export async function getDemoDashboardMetrics(selection: string, asOf = new Date
     const advanceMinor = advances.reduce((sum, row) =>
       availableTranches(row.amountMinor, row.bookedAt, row.reconciliations, row.returns, asOf)
         .reduce((total, item) => total + item.amountMinor, sum), BigInt(0));
-    return { ...dashboardMetrics(statements, balances, selection), advanceMinor };
+    return { ...dashboardMetrics(statements, balances, selection), advanceMinor,
+      penalty: sumPenalties(selected),
+      penaltyReference: civilDay(asOf),
+      historicalPenalty: historical.length ? historical.reduce((sum, row) => sum + row.penalty.historical!, BigInt(0)) : null,
+    };
   }, { isolationLevel: "RepeatableRead" });
 }

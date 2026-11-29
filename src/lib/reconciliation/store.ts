@@ -1,3 +1,4 @@
+import { beforePenaltyAllocation } from "../finances/penalty-data";
 import { createHash } from "node:crypto";
 import { lockAdminChanges } from "../account-management";
 import { writeAudit } from "../audit";
@@ -113,7 +114,7 @@ export async function runAutomaticReconciliation(environment: AppEnvironment, ac
       const { transactionId, score, explanation } = match;
       await db.paymentIdentification.create({ data: { environment, apartmentId, transactionId, score, explanation } });
       await db.reconciliation.create({ data: {
-        ...match, environment, apartmentId, amountMinor: transaction.amountMinor, effectiveAt: transaction.bookedAt,
+        ...match, environment, apartmentId, createdAt: await beforePenaltyAllocation(db, environment, match.obligationId), amountMinor: transaction.amountMinor, effectiveAt: transaction.bookedAt,
       } });
     }
     const advanced = bankImportsEnabled() ? await runAdvanced(db, environment, range, accountId) : 0;
@@ -168,7 +169,7 @@ export async function saveManualReconciliation(
     for (const tranche of planned) {
       const link = await db.reconciliation.create({ data: {
         environment, transactionId, obligationId, apartmentId: obligation.apartmentId,
-        amountMinor: tranche.amountMinor, effectiveAt: tranche.bookedAt, explanation: reason ? maskIbans(reason.trim()) : undefined,
+        createdAt: await beforePenaltyAllocation(db, environment, obligationId), amountMinor: tranche.amountMinor, effectiveAt: tranche.bookedAt, explanation: reason ? maskIbans(reason.trim()) : undefined,
       } });
       await writeAudit(db, actorId, environment, "reconciliation.manual", {
         reconciliationId: link.id, transactionId, obligationId, amountMinor: tranche.amountMinor.toString(),
@@ -186,6 +187,7 @@ export async function cancelReconciliation(
     if (!link) throw new ReconciliationError("Alocarea nu este disponibilă în mediul activ.");
     const available = link.amountMinor - link.releases.reduce((sum, release) => sum + release.amountMinor, zero);
     const amount = amountMinor ?? available;
+    await beforePenaltyAllocation(db, environment, link.obligationId);
     const effectiveAt = new Date();
     if (amount <= zero || amount > available || effectiveAt < link.effectiveAt) throw new ReconciliationError("Suma anulată este invalidă.");
     const release = await db.allocationRelease.create({ data: { allocationId: id, environment, amountMinor: amount, effectiveAt, reason: maskIbans(reason.trim()) } });
@@ -325,7 +327,7 @@ async function runAdvanced(db: Prisma.TransactionClient, environment: AppEnviron
     for (const item of distributePayment(row.amountMinor, capacities, month, setting?.newestFirst ?? false)) {
       const link = await db.reconciliation.create({ data: {
         environment, apartmentId: apartment.id, transactionId: row.id, obligationId: item.id,
-        amountMinor: item.amountMinor, effectiveAt: row.bookedAt, score: result.score, explanation,
+        createdAt: await beforePenaltyAllocation(db, environment, item.id), amountMinor: item.amountMinor, effectiveAt: row.bookedAt, score: result.score, explanation,
       } });
       apartment.obligations.find(({ id }) => id === item.id)!.reconciliations.push({ ...link, releases: [] });
     }
@@ -394,7 +396,7 @@ export async function applyImportedAdvances(db: Prisma.TransactionClient, obliga
       const amountMinor = available < remaining ? available : remaining;
       if (amountMinor <= zero) continue;
       const link = await db.reconciliation.create({ data: {
-        environment, transactionId: credit.id, apartmentId: obligation.apartmentId, obligationId: obligation.id, amountMinor, effectiveAt: now,
+        environment, transactionId: credit.id, apartmentId: obligation.apartmentId, obligationId: obligation.id, createdAt: await beforePenaltyAllocation(db, environment, obligation.id), amountMinor, effectiveAt: now,
       } });
       await writeAudit(db, actorId, environment, "reconciliation.advance", {
         reconciliationId: link.id, transactionId: credit.id, obligationId: obligation.id, amountMinor: amountMinor.toString(),

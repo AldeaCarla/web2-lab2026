@@ -1,3 +1,6 @@
+import { obligationBalance } from "../finances/calculations";
+import { loadPenaltySettings, obligationPenalty, penaltyRelations } from "../finances/penalty-data";
+import { civilDay, sumPenalties, type PenaltyAmounts } from "../finances/penalties";
 import { maskIbans } from "../reconciliation/iban";
 import { allocationPayments } from "../reconciliation/allocation-history";
 import { bankImportsEnabled } from "../imports/bank/activation";
@@ -7,7 +10,7 @@ import { stage5BankLabel } from "../imports/scope.mjs";
 import { prisma } from "../prisma";
 import { reconciliationStatus } from "../reconciliation/matching";
 import { statementMonth } from "../reconciliation/store";
-import { bankSummary, reportExpenses, reportMonth, reportObligation, reportTitles, type ReportSelection } from "./model";
+import { bankSummary, reportExpenses, reportMonth, reportTitles, type ReportSelection } from "./model";
 
 export type ReportTable = {
   title: string;
@@ -52,41 +55,53 @@ export async function loadReport(environment: AppEnvironment, selection: ReportS
     const periods = maintenance
       ? await db.obligation.findMany({ where: { environment }, distinct: ["periodStart"], select: { periodStart: true } })
       : await db.statement.findMany({ where: { environment, ...bankFilter }, distinct: ["periodStart"], select: { periodStart: true } });
-    const months = [...new Set(periods.map(({ periodStart }) => reportMonth(periodStart)))].sort();
+    const obligationPeriods = selection.kind === "financiar"
+      ? await db.obligation.findMany({ where: { environment }, distinct: ["periodStart"], select: { periodStart: true } })
+      : [];
+    const months = [...new Set([...periods, ...obligationPeriods].map(({ periodStart }) => reportMonth(periodStart)))].sort();
     if (selection.month !== "toate" && !months.includes(selection.month)) return months;
 
-    if (maintenance) {
+    let receivables: ReportTable | undefined;
+    if (maintenance || selection.kind === "financiar") {
       const obligations = await db.obligation.findMany({
         where: { environment, periodStart: range },
-        include: {
-          apartment: { select: { label: true } },
-          reconciliations: { include: { releases: true } },
-        },
+        include: { ...penaltyRelations, apartment: { select: { label: true } } },
         orderBy: [{ periodStart: "asc" }, { apartment: { label: "asc" } }, { id: "asc" }],
       });
-      const setting = environment === "DEMO" ? await db.penaltySetting.findUnique({ where: { environment } }) : null;
-      let owed = zero, paid = zero, remaining = zero, penalty = zero, missing = 0, paidCount = 0;
-      const rows = obligations.map((obligation) => {
-        const balance = reportObligation(obligation.amountMinor, obligation.dueAt, setting?.dailyBasisPoints ?? null,
-          allocationPayments(obligation.reconciliations, asOf), asOf);
-        owed += obligation.amountMinor;
-        paid += balance.paid;
-        remaining += balance.remaining;
-        if (balance.remaining === zero) paidCount++;
-        if (balance.penalty === null) missing++;
-        else penalty += balance.penalty;
-        return [formatDemoPeriod(obligation.periodStart), obligation.apartment.label, money(obligation.amountMinor),
-          money(balance.paid), money(balance.remaining), balance.penalty === null ? "Necalculată" : money(balance.penalty)];
-      });
-      if (rows.length) {
-        notes.push(`Situația obligațiilor și a penalităților la data de ${dateLabel.format(asOf)} (UTC).`);
-        notes.push(`${new Set(obligations.map(({ apartmentId }) => apartmentId)).size} apartamente · ${obligations.length} obligații · ${paidCount} achitate integral`);
-        const penaltyTotal = missing === rows.length ? "Necalculată"
-          : missing ? `Total estimat parțial: ${money(penalty)} (${missing} necalculate)` : money(penalty);
-        rows.push(["Total", "", money(owed), money(paid), money(remaining), penaltyTotal]);
-        tables.push({ title: "Obligații", columns: ["Luna", "Apartament", "Datorat", "Achitat", "Rămas", "Penalitate estimată"], rows });
+      const settings = await loadPenaltySettings(db, environment);
+      const balances = obligations.map(obligation => ({
+        ...obligationBalance(obligation.amountMinor, allocationPayments(obligation.reconciliations, asOf)),
+        penalty: obligationPenalty(obligation, settings, asOf),
+        obligation,
+      }));
+      const total = balances.reduce((sum, row) => ({
+        owed: sum.owed + row.obligation.amountMinor, paid: sum.paid + row.paid, remaining: sum.remaining + row.remaining,
+      }), { owed: zero, paid: zero, remaining: zero });
+      const penalties = sumPenalties(balances);
+      const amounts = ({ gross, waived, remaining }: PenaltyAmounts) =>
+        [gross, waived, remaining].map(amount => amount === null ? "Necalculată" : money(amount));
+      const columns = ["Principal datorat", "Principal achitat", "Principal rămas", "Penalitate calculată", "Penalitate anulată", "Penalitate rămasă"];
+      notes.push(`Situația creanțelor la ${civilDay(asOf)} · Europe/Bucharest.`);
+      if (penalties.missing) notes.push(`${penalties.missing} obligații cu penalități necalculate.`);
+      if (balances.length) {
+        const legacy = balances.some(row => row.penalty.historical !== null);
+        if (legacy) columns.push("Estimare istorică");
+        const totals = [money(total.owed), money(total.paid), money(total.remaining), ...amounts(penalties)];
+        if (legacy) totals.push(money(balances.reduce((sum, row) => sum + (row.penalty.historical ?? zero), zero)));
+        if (maintenance) {
+          const rows = balances.map(row => [
+            formatDemoPeriod(row.obligation.periodStart), row.obligation.apartment.label,
+            money(row.obligation.amountMinor), money(row.paid), money(row.remaining), ...amounts(row.penalty),
+            ...(legacy ? [row.penalty.historical === null ? "—" : money(row.penalty.historical)] : []),
+          ]);
+          rows.push(["Total", "", ...totals]);
+          tables.push({ title: "Obligații", columns: ["Luna", "Apartament", ...columns], rows });
+        } else {
+          receivables = { title: "Creanțe din obligații", columns: ["Indicator", "Valoare"],
+            rows: columns.map((column, index) => [column, totals[index]]) };
+        }
       }
-      return months;
+      if (maintenance) return months;
     }
 
     const statements = await db.statement.findMany({
@@ -153,6 +168,7 @@ export async function loadReport(environment: AppEnvironment, selection: ReportS
         });
       }
     }
+    if (receivables) tables.push(receivables);
     return months;
   }, { isolationLevel: "RepeatableRead" });
 

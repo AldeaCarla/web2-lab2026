@@ -1,3 +1,4 @@
+import { loadPenaltySettings, obligationPenalty, penaltyRelations } from "../finances/penalty-data";
 import { allocationPayments } from "../reconciliation/allocation-history";
 import { obligationBalance } from "../finances/calculations";
 import { prisma } from "../prisma";
@@ -41,7 +42,9 @@ export async function loadMemberPortal(userId: string, now = new Date()) {
         periodEnd: assignment.validTo ? { lt: assignment.validTo } : undefined,
       },
       select: {
+        id: true, environment: true, apartmentId: true, createdAt: true, dueAt: true,
         periodStart: true, periodEnd: true, amountMinor: true,
+        ...penaltyRelations,
         reconciliations: { include: { releases: true, transaction: { select: { bookedAt: true } } } },
       },
       orderBy: [{ periodStart: "desc" }, { id: "asc" }],
@@ -52,12 +55,17 @@ export async function loadMemberPortal(userId: string, now = new Date()) {
         ? allocationPayments([allocation], now).filter(({ bookedAt }) => visiblePayment(assignment, bookedAt))
           .map((payment) => ({ ...payment, periodStart })) : []),
     ).sort((a, b) => b.bookedAt.getTime() - a.bookedAt.getTime());
+    const penaltySettings = await loadPenaltySettings(db, environment);
     return {
       apartment: assignment.apartment.label,
-      obligations: obligations.map(({ periodStart, amountMinor, reconciliations }) => ({
-        periodStart, amountMinor,
-        ...obligationBalance(amountMinor, allocationPayments(reconciliations, now)),
-      })),
+      obligations: obligations.map(obligation => {
+        const { gross, waived, remaining } = obligationPenalty(obligation, penaltySettings, now);
+        return {
+          periodStart: obligation.periodStart, amountMinor: obligation.amountMinor,
+          ...obligationBalance(obligation.amountMinor, allocationPayments(obligation.reconciliations, now)),
+          penalty: { gross, waived, remaining },
+        };
+      }),
       payments,
     };
   }, { isolationLevel: "RepeatableRead" });

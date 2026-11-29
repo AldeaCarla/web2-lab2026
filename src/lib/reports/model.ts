@@ -84,3 +84,9 @@ export function reportExpenses(environment: AppEnvironment, transactions: { amou
   }
   return [...groups].sort(([a], [b]) => a.localeCompare(b, "ro"));
 }
+
+export function parseReportReference(value: string | null, now = new Date()) {
+  if (value === null) return now;
+  const reference = new Date(value);
+  return Number.isFinite(+reference) && reference.toISOString() === value && reference <= now ? reference : null;
+}

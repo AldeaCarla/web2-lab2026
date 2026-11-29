@@ -1,7 +1,7 @@
 import type { AppEnvironment } from "../authz";
 import { canReconcile } from "../reconciliation/access";
 import { loadReport, reportAssociation } from "./data";
-import { parseReportSelection } from "./model";
+import { parseReportReference, parseReportSelection } from "./model";
 import { renderReportPdf } from "./pdf";
 
 const headers = { "Cache-Control": "private, no-store" };
@@ -13,14 +13,15 @@ export async function downloadReport(request: Request, environment: AppEnvironme
   const query = new URL(request.url).searchParams;
   const selection = query.getAll("raport").length <= 1 && query.getAll("luna").length <= 1
     ? parseReportSelection(query.get("raport"), query.get("luna")) : null;
-  if (!selection) {
-    return Response.json({ error: "Raport sau lună invalidă." }, { status: 400, headers });
+  const reference = query.getAll("referinta").length <= 1 ? parseReportReference(query.get("referinta")) : null;
+  if (!selection || !reference) {
+    return Response.json({ error: "Raport, lună sau referință invalidă." }, { status: 400, headers });
   }
   const association = reportAssociation(environment);
   if (!association) {
     return Response.json({ error: "Denumirea asociației REAL trebuie configurată." }, { status: 503, headers });
   }
-  const { document, invalidMonth } = await loadReport(environment, selection, association);
+  const { document, invalidMonth } = await loadReport(environment, selection, association, reference);
   if (invalidMonth) {
     return Response.json({ error: "Luna selectată nu este disponibilă pentru acest raport." }, { status: 400, headers });
   }

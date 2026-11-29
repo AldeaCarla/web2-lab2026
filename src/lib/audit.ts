@@ -20,6 +20,9 @@ const actions = {
   "reconciliation.iban": ["Regulă IBAN modificată", ["ruleId", "state"]],
   "reconciliation.advance": ["Avans alocat", ["reconciliationId", "transactionId", "obligationId", "amountMinor"]],
   "reconciliation.identified": ["Apartament confirmat pentru încasare", ["transactionId", "apartmentId", "reason"]],
+  "penalty.policy.published": ["Politică de penalități publicată", ["policyId", "startsOn", "dailyBasisPoints", "capBasisPoints", "graceDays"]],
+  "penalty.waived": ["Penalitate anulată", ["adjustmentId", "obligationId", "amountMinor", "grossMinor", "remainingMinor", "day"]],
+  "penalty.corrected": ["Anulare de penalitate corectată", ["adjustmentId", "obligationId", "reversalId", "amountMinor", "grossMinor", "remainingMinor", "day"]],
   "penalty.rate.changed": ["Procent penalizare modificat", ["previous", "next"]],
   "penalty.dueDate.changed": ["Scadență modificată", ["obligationId", "previous", "next"]],
 } as const;
