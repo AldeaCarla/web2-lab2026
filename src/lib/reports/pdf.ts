@@ -75,7 +75,9 @@ export async function renderReportPdf(report: ReportDocument): Promise<Buffer> {
     if (pdf.y + titleHeight + rowHeight(table.columns) + Math.min(rowHeight(firstRow), 50) > bottom) nextPage();
     else tableHeading();
 
-    for (const row of table.rows) {
+    for (const originalRow of table.rows) {
+      // The bundled font lacks U+2212. Use the supported minus glyph for amounts.
+      const row = originalRow.map(cell => cell.startsWith("−") && cell.endsWith(" RON") ? "-" + cell.slice(1) : cell);
       if (pdf.y + rowHeight(row) > bottom) nextPage();
       let remaining = row;
       // Long descriptions can span pages. Split only after trying a fresh page.
