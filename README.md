@@ -1,6 +1,8 @@
 # P25 – Reconciliere bancară
 
-P25 este o aplicație web pentru o singură asociație per instalare. Etapele 0–8 includ fundația PostgreSQL/Prisma, datele și dashboardul DEMO, autentificarea cu autorizare pe server și importul didactic Excel/PDF pentru Blocul A reconcilierea încasărilor și cele trei rapoarte web/PDF. Datele DEMO sunt fictive și strict separate de REAL.
+P25 este un proiect universitar și o aplicație web demonstrativă pentru reconcilierea bancară a unei singure asociații per instalare. Include importuri, obligații, reconciliere, alocări, penalități DEMO, rapoarte, portaluri și patru roluri autorizate pe server. Datele și documentele demonstrative sunt fictive și strict separate de domeniul REAL.
+
+> Proiectul demonstrează cerințele tehnice pe date fictive. Nu a fost validat cu extrase de la două bănci reale, statut sau interviu și nu este prezentat drept pregătit pentru utilizare financiară în producție. Consultă [matricea de conformitate](docs/predare/CONFORMITATE.md) și [raportul de securitate](docs/predare/SECURITATE.md).
 
 Pentru instalarea locală și demonstrarea importului celor 12 documente, urmează [ghidul Etapei 5](docs/demo/STAGE5-IMPORT.md). Demonstrația folosește baza nouă `p25_demo_stage5`, alături de baza existentă și serviciul de test izolat.
 
@@ -136,3 +138,7 @@ Etapa 9.4 este închisă. Migrarea a fost aplicată și verificată în `p25_dem
 Pentru jurnalul activităților cu AI, șabloanele de interviu și inventarul extraselor, vezi [AI_LOG.md](AI_LOG.md), [INTERVIEW.md](INTERVIEW.md) și [STATEMENTS.md](STATEMENTS.md). Designul DS-001 pentru dashboard-ul administratorului este aprobat; celelalte tokens și ecrane din `docs/design/` rămân propuneri.
 
 Etapa 9.5 este închisă. Rolul cenzor, granturile explicite, administrarea din `/admin`, portalul DEMO și PDF-urile personale au fost validate autonom. Migrarea a fost aplicată în `p25_demo_stage5`, cu 11 migrări finalizate și zero restante. Prima politică de penalități DEMO rămâne neactivată. Vezi [ghidul Etapei 9.5](docs/demo/STAGE95-ROLES-PORTAL.md) pentru matrice și validarea autonomă.
+
+## Licență
+
+Codul proiectului este distribuit sub [licența MIT](LICENSE). Fonturile incluse își păstrează licențele SIL Open Font License din directoarele lor.
