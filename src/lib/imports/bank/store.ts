@@ -73,6 +73,9 @@ export async function confirmBankImport(upload: BankUpload, actorId: string, dec
     return await prisma.$transaction(async db => {
       await lockFinancialEnvironment(db, environment);
       const account = await accountFor(db, document.account);
+      // Prisma qualifies model queries, while this raw row lock follows search_path.
+      const schema = new URL(process.env.DATABASE_URL ?? "").searchParams.get("schema") ?? "public";
+      await db.$queryRaw`SELECT pg_catalog.set_config('search_path', pg_catalog.quote_ident(${schema}), true)`;
       await db.$queryRaw`SELECT id FROM "BankAccount" WHERE id=${account.id}::uuid AND environment=${environment}::"Environment" FOR UPDATE`;
       const current = await state(db, account.id, sha256);
       if (!validPreview(account.id, sha256, current.version)) throw new BankPreviewStale("Previzualizarea a expirat sau contul s-a schimbat. Previzualizează din nou.");

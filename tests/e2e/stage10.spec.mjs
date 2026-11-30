@@ -7,8 +7,8 @@ import { startDemo } from "../../scripts/demo-stage10.mjs";
 
 const fixtures = name => join(process.cwd(), "fixtures", name);
 
-async function login(browser, demo, role) {
-  const context = await browser.newContext();
+async function login(browser, demo, role, { viewport, isMobile, hasTouch }) {
+  const context = await browser.newContext({ viewport, isMobile, hasTouch });
   const page = await context.newPage();
   await page.goto(demo.baseURL + "/login");
   await page.getByLabel("E-mail").fill(demo.accounts[role].email);
@@ -18,7 +18,7 @@ async function login(browser, demo, role) {
   return { context, page };
 }
 
-async function checkPdf(context, href, values, privatePortal = false) {
+async function checkPdf(context, href, values, { privatePortal = false, demo = true } = {}) {
   const response = await context.request.get(href);
   expect(response.ok()).toBe(true);
   expect(response.headers()["content-type"]).toContain("application/pdf");
@@ -35,7 +35,7 @@ async function checkPdf(context, href, values, privatePortal = false) {
       if (value instanceof RegExp) expect(pages.join(" ")).toMatch(value);
       else expect(pages.join(" ")).toContain(value);
     }
-    for (const page of pages) expect(page).toContain("DATE FICTIVE");
+    for (const page of pages) expect(page.includes("DATE FICTIVE")).toBe(demo);
     for (const [index, page] of pages.entries()) expect(page).toContain(`Pagina ${index + 1} din ${pages.length}`);
     if (privatePortal) for (const marker of ["VECIN-SINTETIC", "FOST-LOCATAR", "PLĂTITOR-SINTETIC", "9.876,54"]) {
       expect(pages.join(" ")).not.toContain(marker);
@@ -66,13 +66,19 @@ async function confirm(page) {
   expect((await response).status()).toBe(201);
 }
 
+async function reconcileAutomatically(page, count) {
+  const button = page.getByRole("button", { name: "Reconciliază automat" });
+  await button.click();
+  await expect(button).toHaveText("Reconciliază automat", { timeout: 20_000 });
+  await expect(page.getByRole("status")).toHaveText(`Încasări reconciliate automat: ${count}.`);
+}
+
 test("Bloc A: importul celor 12 documente, reconciliere și PDF la ban", async ({ browser }, info) => {
   const demo = await startDemo("bloc-a");
   let session;
   try {
-    session = await login(browser, demo, "administrator");
+    session = await login(browser, demo, "administrator", info.project.use);
     const { page, context } = session;
-    await page.setViewportSize(info.project.use.viewport);
     await page.goto(demo.baseURL + "/importuri");
     const families = {
       intretinere: ["Intretinere"],
@@ -90,8 +96,7 @@ test("Bloc A: importul celor 12 documente, reconciliere și PDF la ban", async (
     const duplicate = await preview(page, fixtures("demo-stage5/intretinere/Intretinere_Ianuarie_2026.xlsx"), "legacy");
     expect(JSON.stringify(duplicate)).toMatch(/deja importat/i);
     await page.goto(demo.baseURL + "/reconciliere");
-    await page.getByRole("button", { name: "Reconciliază automat" }).click();
-    await expect(page.getByRole("status").filter({ hasText: /57/ })).toBeVisible();
+    await reconcileAutomatically(page, 57);
     await page.goto(demo.baseURL + "/rapoarte?raport=reconciliere&luna=toate");
     await expect(page.getByText("Diferență de reconciliere")).toBeVisible();
     const link = await page.getByRole("link", { name: "Descarcă PDF" }).getAttribute("href");
@@ -113,9 +118,8 @@ test("bancă și portal: importuri, acces direct, confidențialitate și revocar
   const demo = await startDemo("banca-portal");
   const sessions = [];
   async function signIn(role) {
-    const result = await login(browser, demo, role);
+    const result = await login(browser, demo, role, info.project.use);
     sessions.push(result);
-    await result.page.setViewportSize(info.project.use.viewport);
     return result;
   }
   try {
@@ -140,8 +144,7 @@ test("bancă și portal: importuri, acces direct, confidențialitate și revocar
     expect(financeFixture.counts.new).toBe(4);
     await confirm(cashier.page);
     await cashier.page.goto(demo.baseURL + "/reconciliere");
-    await cashier.page.getByRole("button", { name: "Reconciliază automat" }).click();
-    await expect(cashier.page.getByRole("status").filter({ hasText: /1/ })).toBeVisible();
+    await reconcileAutomatically(cashier.page, 1);
     const payment = cashier.page.getByRole("row").filter({ hasText: "Plată didactică fără referință" });
     const form = payment.locator("form").filter({ has: cashier.page.getByLabel("Obligație", { exact: true }) });
     const option = form.locator('select option').filter({ hasText: /Scenariu A11.*ianuarie/ });
@@ -181,7 +184,7 @@ test("bancă și portal: importuri, acces direct, confidențialitate și revocar
     await expect(member.page.getByText("VECIN-SINTETIC")).toHaveCount(0);
     await capture(member.page, info, "portal-notificari");
     const pdf = `${demo.baseURL}/api/portal/demo/pdf?luna=${demo.accounts["membru-demo"].month}`;
-    await checkPdf(member.context, pdf, ["Extras personal", "325,75", "100,00", "225,75"], true);
+    await checkPdf(member.context, pdf, ["Extras personal", "325,75", "100,00", "225,75"], { privatePortal: true });
     expect((await member.context.request.get(pdf + "&memberId=altul")).status()).toBe(400);
     expect((await member.context.request.get(demo.baseURL + "/portal")).status()).toBe(404);
     expect((await member.context.request.get(demo.baseURL + "/api/reports/demo")).status()).toBe(403);
@@ -189,6 +192,8 @@ test("bancă și portal: importuri, acces direct, confidențialitate și revocar
     await expect(realMember.page.getByRole("heading", { name: "Portalul meu" })).toBeVisible();
     expect((await realMember.context.request.get(demo.baseURL + "/demo/portal")).status()).toBe(404);
     expect((await realMember.context.request.get(pdf)).status()).toBe(403);
+    const realPdf = `${demo.baseURL}/api/portal/real/pdf?luna=${demo.accounts["membru-real"].month}`;
+    await checkPdf(realMember.context, realPdf, ["Extras personal", "325,75", "Necalculată"], { privatePortal: true, demo: false });
     const person = demo.accounts["membru-demo"];
     const transitions = [
       ['UPDATE "ApartmentAssignment" SET "validTo"=current_date WHERE id=$1', 'UPDATE "ApartmentAssignment" SET "validTo"=NULL WHERE id=$1', person.assignment],
