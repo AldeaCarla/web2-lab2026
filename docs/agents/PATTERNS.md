@@ -32,3 +32,4 @@
 - **Status:** candidate
 - **How:** După verificarea identității p25_test, folosește o schemă nouă cu nume generat și model restrâns pentru probe de browser și upgrade. Păstrează datele preexistente și generează credențialele de probă în memorie.
 - **Example:** `tests/browser/stage95.mjs` și `tests/db/test-database.mjs`.
+- **Evidence:** Validare 9.5 în scheme noi din `p25_test`. Restaurarea bazei principale a folosit o copie de integritate și o derivată separată pentru probele de browser cu date sintetice.

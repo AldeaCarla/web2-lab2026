@@ -54,3 +54,31 @@ Execuția finală nu are verificări eșuate sau blocate în mediul izolat. Aver
 | Membru REAL fictiv | [Portal](../../build/p25-stage95/capturi/membru-real-1440.png) | [Portal](../../build/p25-stage95/capturi/membru-real-390.png) |
 
 Capturile sunt păstrate local în `build/p25-stage95/capturi/`, director exclus din Git. Pentru regenerare, automatizarea acceptă această destinație prin `P25_SCREENSHOTS`. Capturile conțin exclusiv date fictive. Sesiunile, parolele și linkurile de invitație au fost folosite numai în timpul probelor.
+
+## Migrarea bazei principale și închiderea Etapei 9.5
+
+La 30 noiembrie 2026, după aprobarea explicită, migrarea `20261130120000_stage95_roles_portal` a fost singura aplicată în `p25_demo_stage5`. Preflight-ul a identificat containerul `p25-postgres-1`, volumul `p25_p25_postgres_data` și același sistem PostgreSQL prin conexiunea aplicației și prin container. Aplicația a fost oprită temporar. Au fost confirmate zero alte conexiuni client și zero tranzacții pregătite, schema identică și manifestul sursei identic cu al backupului.
+
+Backupul privat complet este păstrat local, în afara Git, sub `build/p25-stage95/private/preflight-vnsv1a6t/`. SHA-256 verificat înainte de migrare și după browser: `4a28a533a58a4fe4c21e2c7a9d09eeadd0a559eb309ac0049cd8ff483b72565d`. Restaurarea a confirmat schema și manifestele celor 31 de tabele. Copia migrată folosită pentru integritate și derivata pentru verificări cu date sintetice au rămas separate.
+
+După migrare, Prisma a confirmat 11 migrări aplicate și zero restante. Schema a coincis cu cea verificată pe copie. Manifestul a confirmat păstrarea datelor preexistente, inclusiv a documentelor binare, conturilor, granturilor, invitației și legăturilor de portal. Rolul cenzor avea zero granturi. Diferențele constatate au fost cele aprobate în D-022.
+
+| Indicator Bloc A | Valoare confirmată |
+|---|---:|
+| Apartamente | 19 |
+| Obligații | 57 |
+| Tranzacții | 75 |
+| Alocări | 57 |
+| Documente | 12, dintre care 6 binare |
+| Încasări | 28.113,90 lei |
+| Ieșiri | 28.143,90 lei |
+| Sold final | 4.970,00 lei |
+| Principal restant | 0,00 lei |
+| Diferență de reconciliere | 0,00 lei |
+| Politici de penalități | 0 |
+
+Aplicația a repornit pe `http://localhost:3000`, cu destinația `p25_demo_stage5` transmisă explicit procesului. Configurația locală implicită a rămas neschimbată. Cu administratorul existent s-au verificat dashboardul, finanțele, reconcilierea, administrarea, auditul, navigarea și rapoartele în Chrome la 1440 și 390 px. Cele trei rapoarte DEMO au avut 83, 21 și 58 de rânduri în ecran, iar valorile verificate au coincis cu PDF-urile. Cererile anonime și accesul administratorului la portalurile de membru au fost refuzate în probele efectuate. Sesiunea tehnică temporară a fost eliminată. Manifestul final a confirmat aceleași date ca imediat după migrare.
+
+Exportul general REAL a răspuns cu 503, comportamentul prevăzut pentru o instalare fără denumirea asociației REAL configurată. Baza principală avea zero obligații REAL. Starea „Necalculată” pentru obligațiile REAL cu date sintetice a fost verificată în mediul izolat. Prima politică DEMO rămâne neactivată. Avertismentul de depreciere `pg` persistă în probele cu acces la PostgreSQL. Cele zece capturi pentru documentație și prezentare sunt cele din mediul fictiv descris anterior.
+
+Etapa 9.5 este închisă. Etapa 10 rămâne neîncepută.

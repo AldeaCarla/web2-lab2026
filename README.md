@@ -133,4 +133,4 @@ Etapa 9.4 este închisă. Migrarea a fost aplicată și verificată în `p25_dem
 
 Pentru jurnalul activităților cu AI, șabloanele de interviu și inventarul extraselor, vezi [AI_LOG.md](AI_LOG.md), [INTERVIEW.md](INTERVIEW.md) și [STATEMENTS.md](STATEMENTS.md). Designul DS-001 pentru dashboard-ul administratorului este aprobat; celelalte tokens și ecrane din `docs/design/` rămân propuneri.
 
-Etapa 9.5 introduce rolul cenzor, granturi explicite, administrarea din `/admin`, portalul DEMO și PDF-uri personale. Vezi [ghidul Etapei 9.5](docs/demo/STAGE95-ROLES-PORTAL.md) pentru matrice și validarea autonomă.
+Etapa 9.5 este închisă. Rolul cenzor, granturile explicite, administrarea din `/admin`, portalul DEMO și PDF-urile personale au fost validate autonom. Migrarea a fost aplicată în `p25_demo_stage5`, cu 11 migrări finalizate și zero restante. Prima politică de penalități DEMO rămâne neactivată. Vezi [ghidul Etapei 9.5](docs/demo/STAGE95-ROLES-PORTAL.md) pentru matrice și validarea autonomă.
