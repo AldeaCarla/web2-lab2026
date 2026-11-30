@@ -1,0 +1,7 @@
+Tip,Data,Cont,Moneda,Suma,Referinta,Descriere,Sold,Platitor,IBAN
+OPEN,2026-01-01,P25-DEMO-FLUX,RON,,,,1000.00,,
+TX,2026-01-08,P25-DEMO-FLUX,RON,100.00,ap. A10 2026-01,Potrivire didactică automată,1100.00,Plătitor didactic,
+TX,2026-01-09,P25-DEMO-FLUX,RON,350.00,,Plată didactică fără referință,1450.00,Chiriaș didactic,
+TX,2026-01-10,P25-DEMO-FLUX,RON,80.00,,Transfer didactic greșit,1530.00,Plătitor didactic,
+TX,2026-01-11,P25-DEMO-FLUX,RON,-80.00,RET,Retur didactic,1450.00,,
+CLOSE,2026-01-31,P25-DEMO-FLUX,RON,,,,1450.00,,

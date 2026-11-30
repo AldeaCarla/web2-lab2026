@@ -15,7 +15,9 @@
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",
     "db:migrate:deploy": "prisma migrate deploy",
-    "db:seed:demo-stage5": "node prisma/seed-demo-stage5.mjs"
+    "db:seed:demo-stage5": "node prisma/seed-demo-stage5.mjs",
+    "test:e2e": "playwright test",
+    "demo": "node scripts/demo-stage10.mjs"
   },
   "dependencies": {
     "@better-auth/prisma-adapter": "^1.7.28",
@@ -33,6 +35,7 @@
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "^24.10.9",
     "@types/pdfkit": "0.17.7",

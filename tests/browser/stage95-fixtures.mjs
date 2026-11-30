@@ -1,8 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 
-export async function seedStage95(pool) {
-  const password = randomBytes(24).toString("base64url");
+export async function seedStage95(pool, password = randomBytes(24).toString("base64url"), { portal = true } = {}) {
   const hash = await hashPassword(password);
   const accounts = {};
   const client = await pool.connect();
@@ -25,7 +24,7 @@ export async function seedStage95(pool) {
         SELECT gen_random_uuid(), $1, id, $2 FROM "Role" WHERE code=$3`, [scope, id, role]);
     }
 
-    for (const scope of ["DEMO", "REAL"]) {
+    for (const scope of portal ? ["DEMO", "REAL"] : []) {
       const apartment = randomUUID();
       const member = randomUUID();
       const neighbor = randomUUID();
