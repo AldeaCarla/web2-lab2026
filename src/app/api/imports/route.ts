@@ -1,3 +1,4 @@
+import { permits } from "../../../lib/auth-policy";
 import { handleBankImport } from "../../../lib/imports/bank/http";
 import { BankPreviewStale } from "../../../lib/imports/bank/store";
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Originea cererii nu este permisă." }, { status: 403 });
   }
   const context = await getAuthorizedContext(importEnvironment);
-  if (!context || !context.roles.some((role) => role === "administrator" || role === "casier")) {
+  if (!context || !permits(context.roles, "operate")) {
     return Response.json({ error: "Importul este permis administratorului și casierului DEMO." }, { status: 403 });
   }
   const size = Number(request.headers.get("content-length"));

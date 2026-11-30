@@ -21,6 +21,7 @@ export function parseTestDatabaseUrl(value) {
     url.port === "5433" &&
     url.pathname === "/p25_test" &&
     !url.hash &&
+    /^(public|p25_test_[a-f0-9]{12})$/.test(url.searchParams.get("schema") ?? "public") &&
     [...url.searchParams.keys()].every((key) =>
       ["schema", "application_name"].includes(key),
     );
@@ -59,7 +60,8 @@ function resolveConnectionString() {
 
 export async function createVerifiedTestPool() {
   const connectionString = resolveConnectionString();
-  const pool = new Pool({ connectionString });
+  const schema = new URL(connectionString).searchParams.get("schema") ?? "public";
+  const pool = new Pool({ connectionString, options: `-c search_path=${schema}` });
 
   try {
     const result = await pool.query(`

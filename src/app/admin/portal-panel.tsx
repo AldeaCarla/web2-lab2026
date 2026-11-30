@@ -11,7 +11,7 @@ type Account = {
   assignments: { id: string; label: string; from: string; to: string | null }[];
 };
 
-export function PortalPanel({ accounts, apartments, members }: { accounts: Account[]; apartments: Choice[]; members: Choice[] }) {
+export function PortalPanel({ accounts, apartments, members, environment }: { accounts: Account[]; apartments: Choice[]; members: Choice[]; environment: "DEMO" | "REAL" }) {
   const [selected, setSelected] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -25,7 +25,7 @@ export function PortalPanel({ accounts, apartments, members }: { accounts: Accou
     setMessage("");
     form.set("userId", account.id);
     try {
-      const result = await managePortal(form);
+      const result = await managePortal(environment, form);
       setMessage(result.error ?? "Asocierea a fost actualizată.");
     } catch {
       setMessage("Asocierea nu a putut fi actualizată.");
@@ -33,7 +33,7 @@ export function PortalPanel({ accounts, apartments, members }: { accounts: Accou
   }
 
   return <section className="grid gap-3 p25-card">
-    <h2 className="text-lg font-semibold">Acces la portal · REAL</h2>
+    <h2 className="text-lg font-semibold">Acces la portal · {environment}</h2>
     <label className="grid gap-1 text-sm">Cont de membru
       <select className={field} value={selected} onChange={(event) => { setSelected(event.target.value); setMessage(""); }}>
         <option value="">Alege contul după verificarea identității</option>
@@ -46,11 +46,11 @@ export function PortalPanel({ accounts, apartments, members }: { accounts: Accou
         {account.memberId ? <input type="hidden" name="memberId" value={account.memberId} /> :
           <label className="grid gap-1 text-sm">Membru
             <select className={field} name="memberId">
-              <option value="">Creează membru REAL cu numele contului</option>
+              <option value="">Creează membru {environment} cu numele contului</option>
               {members.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
             </select>
           </label>}
-        <label className="grid gap-1 text-sm">Apartament REAL
+        <label className="grid gap-1 text-sm">Apartament {environment}
           <select className={field} name="apartmentId" required>
             <option value="">Alege apartamentul</option>
             {apartments.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}

@@ -1,3 +1,4 @@
+import { permits } from "../../lib/auth-policy";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getAuthorizedContext, type AppEnvironment, type AppRole } from "../../lib/authz";
@@ -13,11 +14,11 @@ export async function AppShell({ children, current, mode }: { children: ReactNod
   const [demo, real] = await Promise.all([getAuthorizedContext("DEMO"), getAuthorizedContext("REAL")]);
   const demoRoles: AppRole[] = demo?.roles ?? [];
   const realRoles: AppRole[] = real?.roles ?? [];
-  const staff = (roles: AppRole[]) => roles.some(role => role === "administrator" || role === "casier");
+  const staff = (roles: AppRole[]) => permits(roles, "read");
   const groups: { label: string; items: Item[] }[] = [];
   if (staff(demoRoles)) groups.push({ label: "Spațiu DEMO", items: [
     { href: "/", label: "Dashboard", icon: "home" },
-    { href: "/importuri", label: "Import documente", icon: "upload" },
+    ...(permits(demoRoles, "operate") ? [{ href: "/importuri", label: "Import documente", icon: "upload" as const }] : []),
     { href: "/reconciliere", label: "Reconciliere", icon: "compare" },
     { href: "/finante", label: "Obligații și cheltuieli", icon: "chart" },
     { href: "/rapoarte", label: "Rapoarte", icon: "file" },
@@ -28,19 +29,20 @@ export async function AppShell({ children, current, mode }: { children: ReactNod
     { href: "/real/rapoarte", label: "Rapoarte", icon: "file" },
   ] });
   if (realRoles.includes("membru")) groups.push({ label: "Membru", items: [{ href: "/portal", label: "Portalul meu", icon: "building" }] });
+  if (demoRoles.includes("membru")) groups.push({ label: "Membru DEMO", items: [{ href: "/demo/portal", label: "Portalul meu", icon: "building" }] });
   const account: Item[] = [];
-  if (demoRoles.includes("administrator") && realRoles.includes("administrator")) {
-    account.push({ href: "/#administrare", label: "Conturi și asocieri", icon: "users" });
+  if (demoRoles.includes("administrator") || realRoles.includes("administrator")) {
+    account.push({ href: "/admin", label: "Conturi și asocieri", icon: "users" });
   }
   if (demoRoles.includes("administrator") || realRoles.includes("administrator")) account.push({ href: "/audit", label: "Jurnal de audit", icon: "shield" });
-  if (realRoles.length) account.push({ href: "/account/password", label: "Schimbă parola", icon: "key" });
+  if (realRoles.length || demoRoles.length) account.push({ href: "/account/password", label: "Schimbă parola", icon: "key" });
   if (account.length) groups.push({ label: realRoles.includes("membru") ? "Cont" : "Administrare și cont", items: account });
 
   function navigation() {
     return <nav aria-label="Navigare principală" className="p25-navigation">
       {groups.map(group => <div key={group.label} className="p25-nav-group">
         <p>{group.label}</p>
-        {group.items.map(item => <Link key={item.href} href={item.href}
+        {group.items.map(item => <Link key={item.href} href={item.href} prefetch={item.href.endsWith("/portal") ? false : undefined}
           aria-current={item.href === current ? "page" : undefined}>
           <Icon name={item.icon} size={18} /><span>{item.label}</span>
         </Link>)}
@@ -51,7 +53,7 @@ export async function AppShell({ children, current, mode }: { children: ReactNod
   const auditLabel = [demoRoles.includes("administrator") ? "DEMO" : "", realRoles.includes("administrator") ? "REAL" : ""].filter(Boolean).join(" / ");
   const title = environment ? reportAssociation(environment) ?? "P25" : "P25";
   const role = environment === "DEMO" ? demoRoles[0] : realRoles[0] ?? demoRoles[0];
-  const roleLabel = role && { administrator: "Administrator", casier: "Casier", membru: "Membru" }[role];
+  const roleLabel = role && { administrator: "Administrator", casier: "Casier", cenzor: "Cenzor", membru: "Membru" }[role];
 
   return <div className="p25-app">
     <a className="p25-skip" href="#continut">Mergi la conținut</a>

@@ -1,9 +1,9 @@
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { auth } from "./auth";
 import { prisma } from "./prisma";
+import { isAuthRole, type AuthRole } from "./auth-policy";
 
-export type AppRole = "administrator" | "casier" | "membru";
+export type AppRole = AuthRole;
 export type AppEnvironment = "DEMO" | "REAL";
 
 export async function getAuthorizedContext(environment: AppEnvironment) {
@@ -19,18 +19,9 @@ export async function getAuthorizedContext(environment: AppEnvironment) {
     where: { userId: user.id, environment },
     select: { role: { select: { code: true } } },
   });
-  const roles = grants.map(({ role }) => role.code).filter((role): role is AppRole =>
-    role === "administrator" || role === "casier" || role === "membru",
-  );
+  const roles = grants.map(({ role }) => role.code).filter(isAuthRole);
   if (!roles.length) return null;
   return { user, roles, environment };
-}
-
-export async function requireEnvironmentAccess(environment: AppEnvironment) {
-  const context = await getAuthorizedContext(environment);
-  if (!context) redirect("/login");
-  if (environment === "DEMO" && context.roles.includes("membru")) redirect("/forbidden");
-  return context;
 }
 
 export async function requireAdministrator() {

@@ -1,5 +1,5 @@
-import type { AppEnvironment } from "../authz";
-import { canReconcile } from "../reconciliation/access";
+import { getAuthorizedContext, type AppEnvironment } from "../authz";
+import { permits } from "../auth-policy";
 import { loadReport, reportAssociation } from "./data";
 import { parseReportReference, parseReportSelection } from "./model";
 import { renderReportPdf } from "./pdf";
@@ -7,7 +7,8 @@ import { renderReportPdf } from "./pdf";
 const headers = { "Cache-Control": "private, no-store" };
 
 export async function downloadReport(request: Request, environment: AppEnvironment) {
-  if (!(await canReconcile(environment))) {
+  const context = await getAuthorizedContext(environment);
+  if (!context || !permits(context.roles, "export")) {
     return Response.json({ error: "Acces restricționat." }, { status: 403, headers });
   }
   const query = new URL(request.url).searchParams;

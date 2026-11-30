@@ -1,5 +1,6 @@
 "use server";
 
+import { permits } from "../../lib/auth-policy";
 import { revalidatePath } from "next/cache";
 import { getAuthorizedContext, type AppEnvironment } from "../../lib/authz";
 import {
@@ -15,7 +16,7 @@ type ActionResult = { message: string; error?: boolean };
 
 async function reconcile(environment: AppEnvironment, form: FormData): Promise<ActionResult> {
   const context = await getAuthorizedContext(environment);
-  if (!context?.roles.some((role) => role === "administrator" || role === "casier")) return { message: "Acces interzis.", error: true };
+  if (!context || !permits(context.roles, "operate")) return { message: "Acces interzis.", error: true };
 
   const field = (name: string) => String(form.get(name) ?? "");
   const amount = () => {

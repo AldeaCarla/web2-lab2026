@@ -52,7 +52,7 @@ const { BETTER_AUTH_URL, P25_BOOTSTRAP_TOKEN, P25_ADMIN_EMAIL, P25_ADMIN_NAME, P
 const response = await fetch(new URL("/api/auth/bootstrap", BETTER_AUTH_URL ?? "http://localhost:3000"), {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ token: P25_BOOTSTRAP_TOKEN, email: P25_ADMIN_EMAIL, name: P25_ADMIN_NAME, password: P25_ADMIN_PASSWORD }),
+  body: JSON.stringify({ token: P25_BOOTSTRAP_TOKEN, email: P25_ADMIN_EMAIL, name: P25_ADMIN_NAME, password: P25_ADMIN_PASSWORD, environments: ["DEMO", "REAL"] }),
 });
 console.log(response.ok ? "Administrator creat." : "Bootstrap respins.");
 process.exitCode = response.ok ? 0 : 1;

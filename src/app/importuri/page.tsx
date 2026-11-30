@@ -1,14 +1,15 @@
+import { permits } from "../../lib/auth-policy";
 import { bankImportsEnabled } from "../../lib/imports/bank/activation";
 import { AppShell } from "../ui/shell";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getAuthorizedContext } from "../../lib/authz";
 import { importEnvironment } from "../../lib/imports/scope.mjs";
 import { ImportForm } from "./import-form";
 
 export default async function ImportsPage() {
   const context = await getAuthorizedContext(importEnvironment);
-  if (!context) redirect("/login");
-  if (!context.roles.some((role) => role === "administrator" || role === "casier")) redirect("/forbidden");
+  if (!context) notFound();
+  if (!permits(context.roles, "operate")) notFound();
 
   const bankFormats = bankImportsEnabled();
   return AppShell({ current: "/importuri", mode: "DEMO", children: <main className="p25-page">

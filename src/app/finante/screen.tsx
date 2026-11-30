@@ -1,3 +1,4 @@
+import { permits } from "../../lib/auth-policy";
 import { AppShell } from "../ui/shell";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,7 +15,7 @@ const field = "w-fit rounded-lg border border-slate-300 px-2 py-1";
 
 export async function FinanceScreen({ environment }: { environment: AppEnvironment }) {
   const context = await getAuthorizedContext(environment);
-  if (!context?.roles.some((role) => role === "administrator" || role === "casier")) notFound();
+  if (!context || !permits(context.roles, "read")) notFound();
 
   const canEditPenalty = environment === "DEMO" && context.roles.includes("administrator");
   const data = await getFinances(environment, undefined, canEditPenalty);

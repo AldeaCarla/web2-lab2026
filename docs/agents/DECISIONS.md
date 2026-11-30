@@ -27,6 +27,7 @@ Deciziile D-019 și D-020 sunt detaliate în [Reconciliere avansată](decisions/
 - D-017 · Identitate vizuală comună și dashboard DEMO
 - D-018 · Formate bancare sintetice și deduplicare pe cont
 - D-021 · Penalități DEMO versionate și ajustări istorice
+- D-022 · Roluri, portal și notificări pe medii
 
 ### [Reconciliation](decisions/reconciliation.md)
 - D-019 · Date efective pentru alocări și realocări
@@ -153,3 +154,12 @@ Deciziile D-019 și D-020 sunt detaliate în [Reconciliere avansată](decisions/
 - **Vizibilitate:** Administratorul modifică, iar casierul consultă. Ecranul și PDF-ul folosesc același calcul pentru aceeași selecție, referință și date sursă. Portalul aplică D-016 și exclude motivele interne. Calculul rămâne separat de soldul bancar.
 - **Why:** Permite demonstrarea unui calcul verificabil și păstrează efectele financiare deja închise.
 - **Evidence:** Aprobarea celor opt decizii funcționale și a raportului tehnic al Etapei 9.4, inclusiv cele trei clarificări.
+
+
+## D-022 · Roluri, portal și notificări pe medii
+- **Status:** approved
+- **Rule:** Administratorul, casierul, cenzorul și membrul au granturi explicite pe medii. Cenzorul consultă finanțele, reconcilierea și rapoartele în mediile acordate și își poate schimba parola. Operațiile de gestiune și exporturile generale îi sunt refuzate pe server. Administrarea globală a conturilor cere rol de administrator REAL și autoritate asupra mediilor afectate. Se păstrează cel puțin un administrator REAL activ și cel mult doi administratori activi. Invitațiile vechi cu medii nespecificate se reemit.
+- **Portal și PDF:** D-016 se extinde la un cont demonstrativ exclusiv DEMO. Un cont de membru are un singur mediu și o singură legătură. Portalul și PDF-ul personal lunar folosesc aceeași citire autorizată. D-015 rămâne aplicabil exporturilor generale pentru administrator și casier. Avansul este disponibilul pozitiv al încasărilor identificabile fără ambiguitate cu atribuirea activă la data bancară, după alocări, eliberări și retururi. Datele altor membri și detaliile bancare sunt excluse. Revocarea, expirarea, dezactivarea și pierderea grantului opresc accesul la cererile ulterioare. Revenirea în rol cere reconfirmare.
+- **Notificări:** Atribuirile păstrează ziua UTC și limita finală exclusivă. Notificările folosesc ziua civilă Europe/Bucharest și scadența explicită pentru principalul restant. Se afișează cu 1–7 zile înainte, în ziua scadenței și după depășire. Se derivă la cerere, fără persistență sau servicii externe. Grația privește penalitățile.
+- **Why:** Cenzorul poate verifica situația financiară, iar membrul primește doar informațiile proprii și relevante. Regulile de notificare reutilizează scadențele existente.
+- **Evidence:** Aprobarea integrală a deciziilor funcționale și a raportului tehnic Etapa 9.5, 2026-11-30. Validarea unitarelor, PostgreSQL, browserului, PDF-urilor și capturilor este preluată autonom până la finalizarea P25.

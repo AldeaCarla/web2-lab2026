@@ -1,14 +1,15 @@
 import { AppShell } from "../ui/shell";
-import { redirect } from "next/navigation";
-import type { AppEnvironment } from "../../lib/authz";
-import { canReconcile } from "../../lib/reconciliation/access";
+import { notFound } from "next/navigation";
+import { getAuthorizedContext, type AppEnvironment } from "../../lib/authz";
+import { permits } from "../../lib/auth-policy";
 import { loadReport, monthLabel, reportAssociation } from "../../lib/reports/data";
 import { parseReportSelection, reportTitles } from "../../lib/reports/model";
 
 export type ReportSearch = Promise<Record<string, string | string[] | undefined>>;
 
 export async function ReportsScreen({ environment, searchParams }: { environment: AppEnvironment; searchParams: ReportSearch }) {
-  if (!(await canReconcile(environment))) redirect("/login");
+  const context = await getAuthorizedContext(environment);
+  if (!context || !permits(context.roles, "read")) notFound();
   const query = await searchParams;
   const selection = parseReportSelection(
     Array.isArray(query.raport) ? "" : query.raport ?? null,
@@ -43,7 +44,7 @@ export async function ReportsScreen({ environment, searchParams }: { environment
           </select>
         </label>
         <button type="submit" className="p25-button">Afișează</button>
-        {selection && document && !error && (
+        {permits(context.roles, "export") && selection && document && !error && (
           <a className="p25-secondary"
             href={`/api/reports/${environment.toLowerCase()}?raport=${selection.kind}&luna=${selection.month}&referinta=${encodeURIComponent(reference.toISOString())}`}>
             Descarcă PDF

@@ -1,13 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { canAccessEnvironment, canAddAdministrator, canRemoveAdministrator, environmentsForRole, isInvitationUsable } from "../../src/lib/auth-policy.ts";
+import { explicitEnvironments, permits, canAddAdministrator, canRemoveAdministrator, isInvitationUsable } from "../../src/lib/auth-policy.ts";
 
 describe("P25 access and account policy", () => {
-  it("limits members to REAL and grants operational roles both environments", () => {
-    expect(environmentsForRole("membru")).toEqual(["REAL"]);
-    expect(canAccessEnvironment("membru", "DEMO")).toBe(false);
-    expect(canAccessEnvironment("membru", "REAL")).toBe(true);
-    expect(environmentsForRole("administrator")).toEqual(["DEMO", "REAL"]);
-    expect(environmentsForRole("casier")).toEqual(["DEMO", "REAL"]);
+  it("requires explicit environments and limits members to one", () => {
+    expect(explicitEnvironments("membru", ["DEMO"])).toEqual(["DEMO"]);
+    expect(explicitEnvironments("membru", ["DEMO", "REAL"])).toBeNull();
+    expect(explicitEnvironments("casier", [])).toBeNull();
+    expect(explicitEnvironments("membru", Array(1))).toBeNull();
+    expect(explicitEnvironments("cenzor", ["REAL", "REAL"])).toBeNull();
+    expect(explicitEnvironments("cenzor", ["OTHER"])).toBeNull();
+    expect(explicitEnvironments("cenzor", ["REAL"])).toEqual(["REAL"]);
+  });
+
+  it.each([
+    ["administrator", [true, true, true, true, false]],
+    ["casier", [true, true, true, false, false]],
+    ["cenzor", [true, false, false, false, false]],
+    ["membru", [false, false, false, false, true]],
+    ["rol-necunoscut", [false, false, false, false, false]],
+  ])("aplică matricea pentru %s", (role, expected) => {
+    const actions = ["read", "operate", "export", "administer", "portal"];
+    expect(actions.map(action => permits([role], action))).toEqual(expected);
   });
 
   it("enforces the two administrator cap and preserves one active administrator", () => {

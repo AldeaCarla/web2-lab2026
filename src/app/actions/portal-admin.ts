@@ -1,12 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdministrator } from "../../lib/authz";
+import { getAuthorizedContext } from "../../lib/authz";
 import { endPortalAssignment, removePortalAccess, updatePortalAssignment } from "../../lib/portal/admin";
 
-export async function managePortal(form: FormData) {
-  const actor = await requireAdministrator();
-  if (!actor) return { error: "Acces interzis." };
+export async function managePortal(environment: unknown, form: FormData) {
+  if (environment !== "DEMO" && environment !== "REAL") return { error: "Mediu invalid." };
+  const actor = await getAuthorizedContext(environment);
+  if (!actor?.roles.includes("administrator")) return { error: "Acces interzis." };
   const field = (name: string) => String(form.get(name) ?? "");
   const userId = field("userId");
   try {
@@ -15,13 +16,13 @@ export async function managePortal(form: FormData) {
         await updatePortalAssignment(actor.user.id, {
           userId, memberId: field("memberId"), apartmentId: field("apartmentId"),
           validFrom: field("validFrom"), replace: field("replace") === "on",
-        });
+        }, environment);
         break;
       case "end":
-        await endPortalAssignment(actor.user.id, userId, field("assignmentId"), field("validTo"));
+        await endPortalAssignment(actor.user.id, userId, field("assignmentId"), field("validTo"), environment);
         break;
       case "revoke":
-        await removePortalAccess(actor.user.id, userId);
+        await removePortalAccess(actor.user.id, userId, environment);
         break;
       default:
         return { error: "Operație invalidă." };
@@ -29,6 +30,6 @@ export async function managePortal(form: FormData) {
   } catch {
     return { error: "Operația a fost respinsă. Verifică apartamentul, contul, datele și suprapunerile." };
   }
-  revalidatePath("/");
+  revalidatePath("/admin");
   return {};
 }

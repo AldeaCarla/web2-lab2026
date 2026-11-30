@@ -1,11 +1,9 @@
+import { permits } from "../lib/auth-policy";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { formatMinorAsRon, getDemoDashboardMetrics, getDemoDashboardSummary } from "../lib/demo-dashboard-data";
 import { getAuthorizedContext } from "../lib/authz";
-import { getAccountsForAdministrator, getPortalAdministration } from "../lib/account-queries";
 import { monthLabel } from "../lib/reports/data";
-import { AccountsPanel } from "./admin/accounts-panel";
-import { PortalPanel } from "./admin/portal-panel";
 import { DashboardCharts } from "./dashboard-charts";
 import { AppShell } from "./ui/shell";
 import { MetricCard } from "./ui/metric-card";
@@ -16,18 +14,15 @@ const money = (amount: bigint | null | undefined) => amount == null ? "Indisponi
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ luna?: string | string[] }> }) {
   const context = await getAuthorizedContext("DEMO");
-  if (!context || context.roles.includes("membru")) {
+  if (!context || !permits(context.roles, "read")) {
+    if (context && permits(context.roles, "portal")) redirect("/demo/portal");
     const real = await getAuthorizedContext("REAL");
-    if (real?.roles.includes("membru")) redirect("/portal");
+    if (real && permits(real.roles, "portal")) redirect("/portal");
+    if (real && permits(real.roles, "read")) redirect("/real/finante");
     redirect("/login");
   }
   const { luna } = await searchParams;
   const selection = typeof luna === "string" ? luna : luna === undefined ? "toate" : "";
-  const administrator = context.roles.includes("administrator");
-  const [adminAccounts, portalAdmin] = await Promise.all([
-    administrator ? getAccountsForAdministrator() : null,
-    administrator ? getPortalAdministration() : null,
-  ]);
   const data = await Promise.all([getDemoDashboardMetrics(selection), getDemoDashboardSummary()])
     .catch(() => null);
   const metrics = data?.[0];
@@ -82,10 +77,5 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
         ].map(([label, value]) => <div key={label}><dt className="text-muted">{label}</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{value}</dd></div>)}
       </dl>
     </section>}
-    {(adminAccounts || portalAdmin) && <div id="administrare" className="grid gap-4 scroll-mt-24">
-      <h2 className="text-xl font-semibold">Administrare</h2>
-      {adminAccounts && <AccountsPanel accounts={adminAccounts} />}
-      {portalAdmin && <PortalPanel {...portalAdmin} />}
-    </div>}
   </main> });
 }

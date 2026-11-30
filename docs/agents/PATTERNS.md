@@ -8,6 +8,7 @@
 - PATTERN-001 · Seed DEMO repetabil fără suprascriere · candidate
 - PATTERN-002 · Preflight fail-closed pentru testele PostgreSQL · candidate
 - PATTERN-003 · Confirmare legată de fișierul previzualizat · candidate
+- PATTERN-004 · Schemă de test nouă cu preflight · candidate
 
 ---
 
@@ -25,3 +26,9 @@
 - **Status:** candidate
 - **How:** Pentru importuri mici, previzualizarea returnează o semnătură cu termen scurt, legată de utilizator, mediu și hash-ul documentului. Confirmarea retrimite fișierul și repetă validarea înaintea scrierii tranzacționale.
 - **Example:** `src/app/api/imports/route.ts`.
+
+
+## PATTERN-004 · Schemă de test nouă cu preflight
+- **Status:** candidate
+- **How:** După verificarea identității p25_test, folosește o schemă nouă cu nume generat și model restrâns pentru probe de browser și upgrade. Păstrează datele preexistente și generează credențialele de probă în memorie.
+- **Example:** `tests/browser/stage95.mjs` și `tests/db/test-database.mjs`.

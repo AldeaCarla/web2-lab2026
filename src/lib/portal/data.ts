@@ -1,13 +1,14 @@
 import { loadPenaltySettings, obligationPenalty, penaltyRelations } from "../finances/penalty-data";
-import { allocationPayments } from "../reconciliation/allocation-history";
+import { allocationPayments, availableTranches } from "../reconciliation/allocation-history";
 import { obligationBalance } from "../finances/calculations";
 import { prisma } from "../prisma";
 import { portalDate, visibleObligation, visiblePayment } from "./interval";
 
-const environment = "REAL";
+import type { AppEnvironment } from "../authz";
+
 const day = (date: Date) => date.toISOString().slice(0, 10);
 
-export async function loadMemberPortal(userId: string, now = new Date()) {
+export async function loadMemberPortal(userId: string, now = new Date(), environment: AppEnvironment = "REAL") {
   return prisma.$transaction(async (db) => {
     const user = await db.user.findFirst({
       where: { id: userId, disabledAt: null, grants: { some: { environment, role: { code: "membru" } } } },
@@ -55,13 +56,30 @@ export async function loadMemberPortal(userId: string, now = new Date()) {
         ? allocationPayments([allocation], now).filter(({ bookedAt }) => visiblePayment(assignment, bookedAt))
           .map((payment) => ({ ...payment, periodStart })) : []),
     ).sort((a, b) => b.bookedAt.getTime() - a.bookedAt.getTime());
+    const credits = await db.transaction.findMany({
+      where: {
+        environment, amountMinor: { gt: BigInt(0) }, identification: { apartmentId: assignment.apartmentId },
+        bookedAt: { gte: assignment.validFrom, lte: now, lt: assignment.validTo ?? undefined },
+        OR: [{ wrongTransferAt: null }, { wrongTransferAt: { gt: now } }],
+      },
+      select: {
+        amountMinor: true, bookedAt: true,
+        reconciliations: { select: { amountMinor: true, effectiveAt: true, releases: { select: { amountMinor: true, effectiveAt: true } } } },
+        returns: { select: { amountMinor: true, effectiveAt: true } },
+      },
+    });
+    // The active assignment contains these booking dates and the conflict check
+    // above proves there is no competing assignment on either side.
+    const advance = credits.reduce((sum, credit) =>
+      availableTranches(credit.amountMinor, credit.bookedAt, credit.reconciliations, credit.returns, now)
+        .reduce((total, tranche) => total + tranche.amountMinor, sum), BigInt(0));
     const penaltySettings = await loadPenaltySettings(db, environment);
     return {
-      apartment: assignment.apartment.label,
+      apartment: assignment.apartment.label, advance,
       obligations: obligations.map(obligation => {
         const { gross, waived, remaining } = obligationPenalty(obligation, penaltySettings, now);
         return {
-          periodStart: obligation.periodStart, amountMinor: obligation.amountMinor,
+          periodStart: obligation.periodStart, amountMinor: obligation.amountMinor, dueAt: obligation.dueAt,
           ...obligationBalance(obligation.amountMinor, allocationPayments(obligation.reconciliations, now)),
           penalty: { gross, waived, remaining },
         };

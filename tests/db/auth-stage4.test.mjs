@@ -1,6 +1,10 @@
-import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createVerifiedTestPool } from "./test-database.mjs";
+
+const request = vi.hoisted(() => ({ headers: new Headers() }));
+vi.mock("next/headers", () => ({ headers: async () => request.headers }));
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 
 let prisma;
 let auth;
@@ -63,13 +67,13 @@ describe.skipIf(process.env.P25_TEST_MODE !== "1")("Etapa 4 — autentificare ș
     process.env.P25_BOOTSTRAP_TOKEN = "isolated-bootstrap-test-token-32-characters";
     try {
       if (foreignAdmins.length || setupBefore?.completedAt) {
-        await expect(service.bootstrapFirstAdministrator({ token: process.env.P25_BOOTSTRAP_TOKEN, email: email("bootstrap-blocked"), name: "Blocked", password: "Parola-test-123" })).rejects.toThrow();
+        await expect(service.bootstrapFirstAdministrator({ environments: ["DEMO", "REAL"], token: process.env.P25_BOOTSTRAP_TOKEN, email: email("bootstrap-blocked"), name: "Blocked", password: "Parola-test-123" })).rejects.toThrow();
         return;
       }
       await prisma.user.updateMany({ where: { id: { in: ownedStates.map(({ id }) => id) } }, data: { disabledAt: new Date() } });
       const attempts = await Promise.allSettled([
-        service.bootstrapFirstAdministrator({ token: process.env.P25_BOOTSTRAP_TOKEN, email: email("bootstrap-a"), name: "Bootstrap A", password: "Parola-test-123" }),
-        service.bootstrapFirstAdministrator({ token: process.env.P25_BOOTSTRAP_TOKEN, email: email("bootstrap-b"), name: "Bootstrap B", password: "Parola-test-123" }),
+        service.bootstrapFirstAdministrator({ environments: ["DEMO", "REAL"], token: process.env.P25_BOOTSTRAP_TOKEN, email: email("bootstrap-a"), name: "Bootstrap A", password: "Parola-test-123" }),
+        service.bootstrapFirstAdministrator({ environments: ["DEMO", "REAL"], token: process.env.P25_BOOTSTRAP_TOKEN, email: email("bootstrap-b"), name: "Bootstrap B", password: "Parola-test-123" }),
       ]);
       const successes = attempts.filter((result) => result.status === "fulfilled");
       expect(successes).toHaveLength(1);
@@ -78,7 +82,7 @@ describe.skipIf(process.env.P25_TEST_MODE !== "1")("Etapa 4 — autentificare ș
       createdIds.push(bootstrappedId);
       expect((await prisma.authSetup.findUniqueOrThrow({ where: { id: 1 } })).completedAt).not.toBeNull();
       expect(await prisma.userRole.count({ where: { userId: bootstrappedId, environment: { in: ["DEMO", "REAL"] }, role: { code: "administrator" } } })).toBe(2);
-      await expect(service.bootstrapFirstAdministrator({ token: process.env.P25_BOOTSTRAP_TOKEN, email: email("bootstrap-repeat"), name: "Repeat", password: "Parola-test-123" })).rejects.toThrow();
+      await expect(service.bootstrapFirstAdministrator({ environments: ["DEMO", "REAL"], token: process.env.P25_BOOTSTRAP_TOKEN, email: email("bootstrap-repeat"), name: "Repeat", password: "Parola-test-123" })).rejects.toThrow();
     } finally {
       const createdByBootstrap = await prisma.user.findMany({ where: { email: { in: bootstrapEmails } }, select: { id: true } });
       const cleanupIds = [...new Set([...createdIds, ...createdByBootstrap.map(({ id }) => id)])];
@@ -96,7 +100,7 @@ describe.skipIf(process.env.P25_TEST_MODE !== "1")("Etapa 4 — autentificare ș
   });
 
   it("permite doar acceptarea unei invitații valide și cu o singură utilizare", async () => {
-    const invitation = await service.createInvitation(actorId, email("member-invite"), "membru");
+    const invitation = await service.createInvitation(actorId, email("member-invite"), "membru", ["REAL"]);
     const accepted = await service.acceptInvitation(invitation.token, "Membru Test", "Parola-test-123");
     users.push(accepted.userId);
     const grants = await prisma.userRole.findMany({ where: { userId: accepted.userId }, include: { role: true } });
@@ -106,6 +110,29 @@ describe.skipIf(process.env.P25_TEST_MODE !== "1")("Etapa 4 — autentificare ș
     expect(created.every(({ details }) => Object.keys(details).sort().join() === "invitationId,roleCode")).toBe(true);
     expect(await prisma.authAuditEvent.count({ where: { targetId: accepted.userId, action: "invitation.accepted" } })).toBe(1);
     await expect(service.acceptInvitation(invitation.token, "Retry", "Parola-test-123")).rejects.toThrow();
+  });
+
+  it("refuză invitația veche fără granturi și serializează invitațiile concurente pentru administrator", async () => {
+    const legacyToken = randomBytes(32).toString("hex");
+    const legacyEmail = email("legacy-no-grants");
+    const legacy = await prisma.invitation.create({ data: {
+      email: legacyEmail, roleCode: "administrator", invitedBy: actorId,
+      tokenHash: createHash("sha256").update(legacyToken).digest("hex"),
+      expiresAt: new Date(Date.now() + 60_000),
+    } });
+    await expect(service.acceptInvitation(legacyToken, "Invitat vechi", "Parola-test-123")).rejects.toThrow("nu mai este autorizată");
+    expect(await prisma.user.count({ where: { email: legacyEmail } })).toBe(0);
+    expect((await prisma.invitation.findUnique({ where: { id: legacy.id } })).acceptedAt).toBeNull();
+
+    const invitations = await Promise.all(["parallel-invite-a", "parallel-invite-b"].map(name =>
+      service.createInvitation(actorId, email(name), "administrator", ["REAL"])));
+    const results = await Promise.allSettled(invitations.map(({ token }) =>
+      service.acceptInvitation(token, "Administrator invitat", "Parola-test-123")));
+    const accepted = results.flatMap(result => result.status === "fulfilled" ? [result.value.userId] : []);
+    users.push(...accepted);
+    expect(accepted).toHaveLength(1);
+    expect(await prisma.userRole.findMany({ where: { userId: accepted[0] }, select: { environment: true } })).toEqual([{ environment: "REAL" }]);
+    await service.deactivateUser(actorId, accepted[0]);
   });
 
   it("respinge înregistrarea publică și autentificarea cu parolă greșită", async () => {
@@ -118,7 +145,7 @@ describe.skipIf(process.env.P25_TEST_MODE !== "1")("Etapa 4 — autentificare ș
   });
 
   it("produce un link temporar de resetare prin sender-ul injectat, fără provider extern", async () => {
-    const invitation = await service.createInvitation(actorId, email("reset"), "casier");
+    const invitation = await service.createInvitation(actorId, email("reset"), "casier", ["DEMO", "REAL"]);
     const accepted = await service.acceptInvitation(invitation.token, "Reset Test", "Parola-test-123");
     users.push(accepted.userId);
     const delivery = await import("../../src/lib/password-reset-delivery.ts");
@@ -137,15 +164,15 @@ describe.skipIf(process.env.P25_TEST_MODE !== "1")("Etapa 4 — autentificare ș
 
   it("respinge invitațiile expirate și invitarea de către non-administratori", async () => {
     const cashier = await createUser("cashier", "casier");
-    await expect(service.createInvitation(cashier.id, email("forbidden"), "membru")).rejects.toThrow("Acces interzis");
-    await expect(service.changeUserRole(cashier.id, actorId, "casier")).rejects.toThrow("Acces interzis");
-    const invitation = await service.createInvitation(actorId, email("expired"), "casier");
+    await expect(service.createInvitation(cashier.id, email("forbidden"), "membru", ["REAL"])).rejects.toThrow("Acces interzis");
+    await expect(service.changeUserRole(cashier.id, actorId, "casier", ["DEMO", "REAL"])).rejects.toThrow("Acces interzis");
+    const invitation = await service.createInvitation(actorId, email("expired"), "casier", ["DEMO", "REAL"]);
     await prisma.invitation.update({ where: { tokenHash: (await import("node:crypto")).createHash("sha256").update(invitation.token).digest("hex") }, data: { expiresAt: new Date(Date.now() - 1000) } });
     await expect(service.acceptInvitation(invitation.token, "Expired", "Parola-test-123")).rejects.toThrow();
   });
 
   it("revocă sesiunea la dezactivare și nu permite autentificarea ulterioară", async () => {
-    const invitation = await service.createInvitation(actorId, email("disable"), "casier");
+    const invitation = await service.createInvitation(actorId, email("disable"), "casier", ["DEMO", "REAL"]);
     const accepted = await service.acceptInvitation(invitation.token, "Disable Test", "Parola-test-123");
     users.push(accepted.userId);
     const signedIn = await auth.api.signInEmail({ body: { email: email("disable"), password: "Parola-test-123" }, returnHeaders: true });
@@ -169,23 +196,119 @@ describe.skipIf(process.env.P25_TEST_MODE !== "1")("Etapa 4 — autentificare ș
     const targetA = await createUser("candidate-a", "casier");
     const targetB = await createUser("candidate-b", "casier");
     const attempts = await Promise.allSettled([
-      service.changeUserRole(actorId, targetA.id, "administrator"),
-      service.changeUserRole(actorId, targetB.id, "administrator"),
+      service.changeUserRole(actorId, targetA.id, "administrator", ["DEMO", "REAL"]),
+      service.changeUserRole(actorId, targetB.id, "administrator", ["DEMO", "REAL"]),
     ]);
     expect(attempts.filter((result) => result.status === "fulfilled")).toHaveLength(1);
     expect(attempts.filter((result) => result.status === "rejected")).toHaveLength(1);
     expect(await prisma.user.count({ where: { disabledAt: null, grants: { some: { role: { code: "administrator" } } } } })).toBe(2);
-    await expect(service.changeUserRole(actorId, actorId, "casier")).rejects.toThrow("propriul rol");
+    await expect(service.changeUserRole(actorId, actorId, "casier", ["DEMO", "REAL"])).rejects.toThrow("propriul rol");
     await expect(service.deactivateUser(actorId, actorId)).rejects.toThrow();
     const unpromoted = attempts[0].status === "fulfilled" ? targetB : targetA;
-    await expect(service.changeUserRole(actorId, unpromoted.id, "administrator")).rejects.toThrow("doi administratori");
+    await expect(service.changeUserRole(actorId, unpromoted.id, "administrator", ["DEMO", "REAL"])).rejects.toThrow("doi administratori");
     const promoted = attempts[0].status === "fulfilled" ? targetA : targetB;
     await service.deactivateUser(actorId, promoted.id);
     expect(await prisma.user.count({ where: { disabledAt: null, grants: { some: { role: { code: "administrator" } } } } })).toBe(1);
-    await expect(service.changeUserRole(actorId, actorId, "casier")).rejects.toThrow("propriul rol");
+    await expect(service.changeUserRole(actorId, actorId, "casier", ["DEMO", "REAL"])).rejects.toThrow("propriul rol");
     await expect(service.deactivateUser(actorId, actorId)).rejects.toThrow();
     expect(await prisma.user.count({ where: { disabledAt: null, grants: { some: { role: { code: "administrator" } } } } })).toBe(1);
   });
+  it("scopurile explicite nu permit acordarea implicită sau escaladarea concurentă", async () => {
+    const target = await createUser("scope-target", "casier", ["REAL"]);
+    await service.changeUserRole(actorId, target.id, "administrator", ["REAL"]);
+    const cashier = await createUser("scope-cashier", "casier", ["REAL"]);
+    const snapshot = async () => Promise.all([
+      prisma.userRole.findMany({ where: { userId: { in: [actorId, target.id, cashier.id] } }, orderBy: { id: "asc" } }),
+      prisma.invitation.count(), prisma.authAuditEvent.count(),
+    ]);
+    const before = await snapshot();
+    await expect(service.createInvitation(target.id, email("outside"), "cenzor", ["DEMO"])).rejects.toThrow();
+    await expect(service.createInvitation(actorId, email("implicit"), "cenzor", [])).rejects.toThrow();
+    await expect(service.changeUserRole(target.id, cashier.id, "administrator", ["DEMO"])).rejects.toThrow();
+    await expect(service.changeUserRole(target.id, actorId, "casier", ["REAL"])).rejects.toThrow();
+    await expect(service.deactivateUser(target.id, actorId)).rejects.toThrow();
+    expect(await snapshot()).toEqual(before);
+
+    await service.changeUserRole(actorId, target.id, "administrator", ["DEMO"]);
+    const attempts = await Promise.allSettled([
+      service.createInvitation(target.id, email("demoted"), "cenzor", ["REAL"]),
+      service.changeUserRole(target.id, cashier.id, "administrator", ["REAL"]),
+    ]);
+    expect(attempts.every(result => result.status === "rejected")).toBe(true);
+    await service.deactivateUser(actorId, target.id);
+    const invitation = await service.createInvitation(actorId, email("scoped-cenzor"), "cenzor", ["DEMO"]);
+    const accepted = await service.acceptInvitation(invitation.token, "Cenzor", "Parola-test-123");
+    users.push(accepted.userId);
+    expect(await prisma.userRole.findMany({ where: { userId: accepted.userId }, select: { environment: true } })).toEqual([{ environment: "DEMO" }]);
+  });
+
+  it("respinge acțiunile server trimise direct de cenzor, fără scrieri", async () => {
+    const invitation = await service.createInvitation(actorId, email("direct-cenzor"), "cenzor", ["DEMO", "REAL"]);
+    const accepted = await service.acceptInvitation(invitation.token, "Cenzor", "Parola-test-123");
+    users.push(accepted.userId);
+    const session = await auth.api.signInEmail({ body: { email: email("direct-cenzor"), password: "Parola-test-123" }, returnHeaders: true });
+    request.headers = new Headers({ cookie: session.headers.get("set-cookie") });
+    const [reconciliation, finance, accounts, portal, authz] = await Promise.all([
+      import("../../src/app/reconciliere/actions.ts"), import("../../src/app/finante/actions.ts"),
+      import("../../src/app/actions/auth-admin.ts"), import("../../src/app/actions/portal-admin.ts"),
+      import("../../src/lib/authz.ts"),
+    ]);
+    expect((await authz.getAuthorizedContext("DEMO")).roles).toEqual(["cenzor"]);
+    const snapshot = async () => Promise.all([
+      prisma.authAuditEvent.count(), prisma.reconciliation.findMany(), prisma.reconciliationSetting.findMany(),
+      prisma.apartmentIbanRule.findMany(), prisma.penaltyPolicyVersion.findMany(), prisma.penaltyAdjustment.findMany(),
+      prisma.obligation.findMany(), prisma.invitation.count(), prisma.userRole.count(), prisma.portalMemberLink.count(),
+    ]);
+    try {
+      const before = await snapshot();
+      const form = new FormData();
+      for (const op of ["auto", "identify", "associate", "cancel", "return", "pendingReturn", "learnIban", "disableIban", "settings"]) {
+        form.set("operation", op);
+        for (const action of [reconciliation.reconcileDemo, reconciliation.reconcileReal]) {
+          await expect(action({ message: "" }, form)).resolves.toMatchObject({ error: true, message: "Acces interzis." });
+        }
+      }
+      for (const op of ["policy", "dueDate", "adjust"]) {
+        form.set("operation", op);
+        await expect(finance.saveDemoPenalty({ message: "" }, form)).resolves.toMatchObject({ error: true, message: "Acces interzis." });
+      }
+      await expect(accounts.inviteUser(email("blocked-cenzor"), "administrator", ["REAL"])).rejects.toThrow("Acces interzis");
+      await expect(accounts.updateUserRole(accepted.userId, "administrator", ["REAL"])).rejects.toThrow("Acces interzis");
+      await expect(accounts.disableUser(actorId)).rejects.toThrow("Acces interzis");
+      for (const environment of ["DEMO", "REAL"]) {
+        for (const op of ["assign", "end", "revoke"]) {
+          form.set("operation", op);
+          await expect(portal.managePortal(environment, form)).resolves.toMatchObject({ error: "Acces interzis." });
+        }
+      }
+      expect(await snapshot()).toEqual(before);
+    } finally {
+      request.headers = new Headers();
+    }
+  });
+
+  it("păstrează un administrator REAL sub restrângeri concurente și refuză invitația devenită neautorizată", async () => {
+    const peer = await createUser("real-peer", "casier");
+    await service.changeUserRole(actorId, peer.id, "administrator", ["DEMO", "REAL"]);
+    const invitations = await Promise.all([actorId, peer.id].map((id, index) =>
+      service.createInvitation(id, email(`stale-peer-${index}`), "cenzor", ["REAL"])));
+    try {
+      const attempts = await Promise.allSettled([
+        service.deactivateUser(actorId, peer.id), service.deactivateUser(peer.id, actorId),
+      ]);
+      expect(attempts.map(result => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+      expect(await prisma.user.count({
+        where: { disabledAt: null, grants: { some: { environment: "REAL", role: { code: "administrator" } } } },
+      })).toBe(1);
+      const disabled = attempts[0].status === "fulfilled" ? 1 : 0;
+      await expect(service.acceptInvitation(invitations[disabled].token, "Invitație veche", "Parola-test-123")).rejects.toThrow("nu mai este autorizată");
+      expect(await prisma.user.count({ where: { email: email(`stale-peer-${disabled}`) } })).toBe(0);
+    } finally {
+      await prisma.user.update({ where: { id: actorId }, data: { disabledAt: null } });
+      await prisma.user.update({ where: { id: peer.id }, data: { disabledAt: new Date() } });
+    }
+  });
+
   it("limitează portalul REAL la atribuirea activă și serializează schimbarea locatarului", async () => {
     const { updatePortalAssignment, removePortalAccess, endPortalAssignment } = await import("../../src/lib/portal/admin");
     const { loadMemberPortal } = await import("../../src/lib/portal/data");
@@ -248,14 +371,19 @@ describe.skipIf(process.env.P25_TEST_MODE !== "1")("Etapa 4 — autentificare ș
           obligationId: april.id, apartmentId, amountMinor, effectiveAt: transaction.bookedAt } });
       }
 
+      const formerAdvance = await prisma.transaction.create({ data: {
+        environment: "REAL", statementId: statement.id, bookedAt: day("2041-03-14"), amountMinor: 4321n,
+      } });
+      await prisma.paymentIdentification.create({ data: { environment: "REAL", transactionId: formerAdvance.id, apartmentId } });
+      expect((await loadMemberPortal(old.id, day("2041-03-14"))).advance).toBe(4321n);
       expect(await loadMemberPortal(old.id, day("2041-03-14"))).toMatchObject({
         apartment: label, obligations: [{ amountMinor: 1100n }], payments: [],
       });
       expect(await loadMemberPortal(old.id, day("2041-03-15"))).toBeNull();
       const portal = await loadMemberPortal(current.id, asOf);
       expect(portal).toEqual({
-        apartment: label,
-        obligations: [{ periodStart: day("2041-04-01"), amountMinor: 6000n, paid: 3000n, remaining: 3000n, status: "Achitată parțial",
+        apartment: label, advance: 0n,
+        obligations: [{ periodStart: day("2041-04-01"), dueAt: null, amountMinor: 6000n, paid: 3000n, remaining: 3000n, status: "Achitată parțial",
           penalty: { gross: null, waived: null, remaining: null } }],
         payments: [{ bookedAt: day("2041-03-15"), amountMinor: 2000n, periodStart: day("2041-04-01") }],
       });
@@ -275,6 +403,8 @@ describe.skipIf(process.env.P25_TEST_MODE !== "1")("Etapa 4 — autentificare ș
       expect((await loadMemberPortal(current.id, day("2041-04-12"))).obligations[0].paid).toBe(2500n);
       const corrected = await loadMemberPortal(current.id, day("2041-04-13"));
       expect(corrected.obligations[0].paid).toBe(3000n);
+      expect((await loadMemberPortal(current.id, day("2041-04-12"))).advance).toBe(500n);
+      expect(corrected.advance).toBe(0n);
       expect(corrected.payments.map(({ amountMinor }) => amountMinor)).toEqual([500n, -500n, 2000n]);
 
       const conflict = await prisma.apartmentAssignment.create({ data: {
@@ -287,9 +417,9 @@ describe.skipIf(process.env.P25_TEST_MODE !== "1")("Etapa 4 — autentificare ș
         await prisma.apartmentAssignment.delete({ where: { id_environment: { id: conflict.id, environment: "REAL" } } });
       }
 
-      await service.changeUserRole(actorId, current.id, "casier");
+      await service.changeUserRole(actorId, current.id, "casier", ["DEMO", "REAL"]);
       expect(await loadMemberPortal(current.id, asOf)).toBeNull();
-      await service.changeUserRole(actorId, current.id, "membru");
+      await service.changeUserRole(actorId, current.id, "membru", ["REAL"]);
       expect(await loadMemberPortal(current.id, asOf)).toBeNull();
       await updatePortalAssignment(actorId, actor(current.id, "2041-03-15", false, currentLink.memberId));
       expect(await loadMemberPortal(current.id, asOf)).not.toBeNull();

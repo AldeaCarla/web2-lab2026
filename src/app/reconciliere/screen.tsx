@@ -1,3 +1,4 @@
+import { permits } from "../../lib/auth-policy";
 import { allocationPayments } from "../../lib/reconciliation/allocation-history";
 import { AppShell } from "../ui/shell";
 import { notFound } from "next/navigation";
@@ -30,7 +31,8 @@ export async function ReconciliationScreen({ environment, searchParams }: {
   searchParams: ReconciliationParams;
 }) {
   const context = await getAuthorizedContext(environment);
-  if (!context || !context.roles.some((role) => role === "administrator" || role === "casier")) notFound();
+  if (!context || !permits(context.roles, "read")) notFound();
+  const operator = permits(context.roles, "operate");
   const admin = context.roles.includes("administrator");
   const now = new Date();
 
@@ -88,13 +90,13 @@ export async function ReconciliationScreen({ environment, searchParams }: {
           </label>
           <button className="p25-button">Aplică filtrele</button>
         </form>
-        {environment === "DEMO" ? (
+        {operator && (environment === "DEMO" ? (
           <ActionForm action={action} label="Reconciliază automat">
             <input type="hidden" name="operation" value="auto" />
             <input type="hidden" name="month" value={activeMonth} />
             <input type="hidden" name="account" value={activeAccount} />
           </ActionForm>
-        ) : <p className="text-sm text-slate-700">În mediul REAL, asocierile se confirmă manual.</p>}
+        ) : <p className="text-sm text-slate-700">În mediul REAL, asocierile se confirmă manual.</p>)}
         <dl className="grid gap-3 text-sm sm:grid-cols-4">
           {Object.entries(statuses).map(([value, text]) => (
             <div key={value}><dt>{text}</dt><dd className="font-semibold">{counts[value as keyof typeof counts]}</dd></div>
@@ -151,13 +153,13 @@ export async function ReconciliationScreen({ environment, searchParams }: {
                     {!row.wrongTransferAt && row.identification && remaining > BigInt(0) && <p>Avans disponibil {formatMinorAsRon(remaining)}</p>}
                     {allocations.map((item) => <details key={item.id}>
                       <summary>{item.obligation.apartment.label} · {formatDemoPeriod(item.obligation.periodStart)}</summary>
-                      <ActionForm action={action} label="Anulează alocarea">
+                      {operator && <ActionForm action={action} label="Anulează alocarea">
                         <input type="hidden" name="operation" value="cancel" /><input type="hidden" name="id" value={item.id} />
                         <input className={fieldClass} name="amount" placeholder="Sumă parțială în lei (opțional)" aria-label="Sumă anulată" />
                         <input className={fieldClass} name="reason" placeholder="Justificare" aria-label="Justificare anulare" maxLength={200} required />
-                      </ActionForm>
+                      </ActionForm>}
                     </details>)}
-                    {eligible && !row.identification && <details>
+                    {operator && eligible && !row.identification && <details>
                       <summary>Identifică fără alocare</summary>
                       <ActionForm action={action} label="Confirmă apartamentul">
                         <input type="hidden" name="operation" value="identify" />
@@ -169,7 +171,7 @@ export async function ReconciliationScreen({ environment, searchParams }: {
                         <input className={fieldClass} name="reason" placeholder="Justificare" aria-label="Justificare identificare" maxLength={200} required />
                       </ActionForm>
                     </details>}
-                    {eligible && available.length > 0 && <AllocationForm key={version} action={action} transactionId={row.id}
+                    {operator && eligible && available.length > 0 && <AllocationForm key={version} action={action} transactionId={row.id}
                       version={version} advance={!!row.identification} fieldClass={fieldClass}
                       obligations={available.map((item) => ({
                         value: item.id + ":" + allocationVersion(item.reconciliations),
@@ -179,7 +181,7 @@ export async function ReconciliationScreen({ environment, searchParams }: {
                       <input type="hidden" name="operation" value="learnIban" /><input type="hidden" name="transactionId" value={row.id} />
                     </ActionForm>}
                     {row.returnDebit ? <p>Returnare asociată · efect din {dayFormat.format(row.returnDebit.effectiveAt)}</p>
-                      : !credit && row.amountMinor < BigInt(0) && <details>
+                      : operator && !credit && row.amountMinor < BigInt(0) && <details>
                         <summary>{row.returnPending ? "Returnare neasociată" : "Gestionează returnarea"}</summary>
                         <ActionForm action={action} label="Asociază returnarea">
                           <input type="hidden" name="operation" value="return" /><input type="hidden" name="debitId" value={row.id} />

@@ -1,11 +1,28 @@
-export type AuthRole = "administrator" | "casier" | "membru";
+export const authRoles = ["administrator", "casier", "cenzor", "membru"] as const;
+export type AuthRole = (typeof authRoles)[number];
+export const environments = ["DEMO", "REAL"] as const;
+export type Environment = (typeof environments)[number];
 
-export function environmentsForRole(role: AuthRole): Array<"DEMO" | "REAL"> {
-  return role === "membru" ? ["REAL"] : ["DEMO", "REAL"];
+export function isAuthRole(role: string): role is AuthRole {
+  return authRoles.some(value => value === role);
 }
 
-export function canAccessEnvironment(role: AuthRole, environment: "DEMO" | "REAL") {
-  return role !== "membru" || environment === "REAL";
+export function explicitEnvironments(role: string, input: unknown): Environment[] | null {
+  if (!isAuthRole(role) || !Array.isArray(input) || !input.length || (role === "membru" && input.length !== 1)) return null;
+  const selected = environments.filter(environment => input.includes(environment));
+  return selected.length === input.length ? selected : null;
+}
+
+const permissions = {
+  read: ["administrator", "casier", "cenzor"],
+  operate: ["administrator", "casier"],
+  export: ["administrator", "casier"],
+  administer: ["administrator"],
+  portal: ["membru"],
+} satisfies Record<string, AuthRole[]>;
+
+export function permits(roles: readonly string[], permission: keyof typeof permissions) {
+  return permissions[permission].some(role => roles.includes(role));
 }
 
 export function canAddAdministrator(activeCount: number) {

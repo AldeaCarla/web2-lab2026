@@ -4,7 +4,7 @@ P25 este o aplicație web pentru o singură asociație per instalare. Etapele 0�
 
 Pentru instalarea locală și demonstrarea importului celor 12 documente, urmează [ghidul Etapei 5](docs/demo/STAGE5-IMPORT.md). Demonstrația folosește baza nouă `p25_demo_stage5`, alături de baza existentă și serviciul de test izolat.
 
-Modelul Etapei 2 rămâne o bază de proiectare. Pentru verificarea reconcilierii celor 57 de încasări, urmează [ghidul Etapei 6](docs/demo/STAGE6-RECONCILIATION.md). Pentru plăți parțiale, ieșiri bancare și estimarea didactică a penalităților, vezi [ghidul Etapei 7](docs/demo/STAGE7-FINANCES.md). Modulul complet de cheltuieli, rapoartele și portalul membrilor urmează ulterior. Vezi [planul oficial P25](docs/P25-PLAN.md) și [întrebările financiare deschise](docs/agents/OPEN-QUESTIONS.md).
+Modelul Etapei 2 rămâne o bază de proiectare. Pentru verificarea reconcilierii celor 57 de încasări, urmează [ghidul Etapei 6](docs/demo/STAGE6-RECONCILIATION.md). Pentru plăți parțiale, ieșiri bancare și estimarea didactică a penalităților, vezi [ghidul Etapei 7](docs/demo/STAGE7-FINANCES.md). Rapoartele și portalul membrilor sunt disponibile. Modulul complet de cheltuieli rămâne în plan. Vezi [planul oficial P25](docs/P25-PLAN.md) și [întrebările financiare deschise](docs/agents/OPEN-QUESTIONS.md).
 
 ## Stack
 
@@ -121,7 +121,7 @@ npm run build
 npm test -- tests/unit
 ```
 
-Testele PostgreSQL rulează cu `npm run test:db` numai după `npm run db:migrate:test`. Runner-ul și fiecare suită refuză endpoint-uri diferite de `p25_test` și verifică rolul neprivilegiat înainte de scrieri. Nu utilizați `DATABASE_URL` pentru teste. Migrarea inițială definește identități și roluri scoped la mediu, apartamente, membri, atribuiri istorice, conturi, extrase, tranzacții și obligații. Cheile externe compuse resping relațiile DEMO/REAL încrucișate; unicitatea obligațiilor pentru aceeași perioadă rămâne deschisă în Q-013. Etapa 5 adaugă evidența importului și descrierea tranzacției. Etapa 6 adaugă asocierile dintre încasări și obligații. Etapa 7 adaugă alocarea parțială, ieșirile bancare grupate și estimarea penalităților DEMO.
+Testele PostgreSQL rulează cu `npm run test:db` numai după `npm run db:migrate:test`. Pentru validare reproductibilă în prezența fixture-urilor locale, `npm run test:db -- --fresh-schema` creează și migrează o schemă nouă în `p25_test`. Runner-ul și fiecare suită refuză endpoint-uri diferite de `p25_test` și verifică rolul neprivilegiat înainte de scrieri. Nu utilizați `DATABASE_URL` pentru teste. Migrarea inițială definește identități și roluri scoped la mediu, apartamente, membri, atribuiri istorice, conturi, extrase, tranzacții și obligații. Cheile externe compuse resping relațiile DEMO/REAL încrucișate; unicitatea obligațiilor pentru aceeași perioadă rămâne deschisă în Q-013. Etapa 5 adaugă evidența importului și descrierea tranzacției. Etapa 6 adaugă asocierile dintre încasări și obligații. Etapa 7 adaugă alocarea parțială, ieșirile bancare grupate și estimarea penalităților DEMO.
 
 Versiunile locale verificate la baseline: Node.js `24.22.3`, npm `11.19.1`, Prisma `7.10.0`, Next.js `16.4.6`, TypeScript `5.9.3`. Build-ul de producție folosește Webpack prin `npm run build`; TypeScript nu este dezactivat.
 
@@ -132,3 +132,5 @@ Etapa 9.2 este finalizată tehnic. Profilurile bancare sintetice CSV/XLSX sunt d
 Etapa 9.4 este închisă. Migrarea a fost aplicată și verificată în `p25_demo_stage5`, iar aplicația principală a fost verificată pe portul 3000. Politicile de penalități și ajustările auditate sunt disponibile în DEMO. Prima politică poate fi publicată separat după aprobare. Penalitățile REAL rămân necalculate. Vezi [ghidul Etapei 9.4](docs/demo/STAGE94-PENALTIES.md). Pentru validare, migrări și limitele de operare, consultă [ghidul de reconciliere, alocări și configurare a cheilor IBAN](docs/demo/STAGE93-ALLOCATIONS.md).
 
 Pentru jurnalul activităților cu AI, șabloanele de interviu și inventarul extraselor, vezi [AI_LOG.md](AI_LOG.md), [INTERVIEW.md](INTERVIEW.md) și [STATEMENTS.md](STATEMENTS.md). Designul DS-001 pentru dashboard-ul administratorului este aprobat; celelalte tokens și ecrane din `docs/design/` rămân propuneri.
+
+Etapa 9.5 introduce rolul cenzor, granturi explicite, administrarea din `/admin`, portalul DEMO și PDF-uri personale. Vezi [ghidul Etapei 9.5](docs/demo/STAGE95-ROLES-PORTAL.md) pentru matrice și validarea autonomă.

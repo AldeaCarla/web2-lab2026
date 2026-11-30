@@ -12,7 +12,8 @@ function createPrismaClient() {
     throw new Error("DATABASE_URL trebuie configurat înainte de folosirea bazei de date.");
   }
 
-  const adapter = new PrismaPg({ connectionString });
+  const schema = new URL(connectionString).searchParams.get("schema") ?? undefined;
+  const adapter = new PrismaPg({ connectionString }, { schema });
   return new PrismaClient({ adapter });
 }
 

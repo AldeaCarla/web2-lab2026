@@ -1,5 +1,5 @@
 import { prisma } from "./prisma";
-import { requireAdministrator } from "./authz";
+import { getAuthorizedContext, requireAdministrator, type AppEnvironment } from "./authz";
 
 export async function getAccountsForAdministrator() {
   const actor = await requireAdministrator();
@@ -11,15 +11,14 @@ export async function getAccountsForAdministrator() {
       email: true,
       displayName: true,
       disabledAt: true,
-      grants: { where: { environment: "REAL" }, select: { role: { select: { code: true } } } },
+      grants: { select: { environment: true, role: { select: { code: true } } } },
     },
   });
-  return users.map((user) => ({ ...user, roles: user.grants.map(({ role }) => role.code) }));
+  return users.map(({ grants, ...user }) => ({ ...user, ownAccount: user.id === actor.user.id, grants: grants.map(({ environment, role }) => ({ environment, role: role.code })) }));
 }
 
-export async function getPortalAdministration() {
-  if (!(await requireAdministrator())) return null;
-  const environment = "REAL";
+export async function getPortalAdministration(environment: AppEnvironment) {
+  if (!(await getAuthorizedContext(environment))?.roles.includes("administrator")) return null;
   const [users, members, apartments] = await Promise.all([
     prisma.user.findMany({
       where: { disabledAt: null, grants: { some: { environment, role: { code: "membru" } } } },

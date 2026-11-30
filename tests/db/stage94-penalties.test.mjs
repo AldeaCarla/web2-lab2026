@@ -198,3 +198,34 @@ it("importă o obligație cu avans în paralel cu o ajustare, fără blocaj reci
     await prisma.apartment.delete({ where: { id_environment: { id: target.id, environment } } });
   }
 }, 20000);
+
+it("folosește politica DEMO în proiecția membrului autorizat", async () => {
+  const { loadMemberPortal } = await import("../../src/lib/portal/data");
+  const role = await prisma.role.findUniqueOrThrow({ where: { code: "membru" } });
+  const user = await prisma.user.create({ data: { email: `portal-${prefix}@example.invalid` } });
+  const member = await prisma.member.create({ data: { environment, displayName: "Membru demonstrativ" } });
+  const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1));
+  const monthEnd = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 0));
+  const own = await prisma.obligation.create({ data: {
+    environment, apartmentId: apartment.id, amountMinor: 10000n, dueAt: day(today, -4),
+    periodStart: monthStart, periodEnd: monthEnd,
+  } });
+  try {
+    await prisma.userRole.create({ data: { environment, userId: user.id, roleId: role.id } });
+    await prisma.portalMemberLink.create({ data: { environment, memberId: member.id, userId: user.id } });
+    await prisma.apartmentAssignment.create({ data: { environment, memberId: member.id, apartmentId: apartment.id, validFrom: monthStart } });
+    const portal = await loadMemberPortal(user.id, new Date(+today + 12 * 3_600_000), environment);
+    expect(portal.obligations).toMatchObject([{ amountMinor: 10000n, remaining: 10000n,
+      penalty: { gross: 400n, waived: 0n, remaining: 400n } }]);
+    expect(await loadMemberPortal(user.id, new Date(), "REAL")).toBeNull();
+  } finally {
+    await prisma.$transaction([
+      prisma.portalMemberLink.deleteMany({ where: { userId: user.id } }),
+      prisma.apartmentAssignment.deleteMany({ where: { memberId: member.id, environment } }),
+      prisma.obligation.delete({ where: { id_environment: { id: own.id, environment } } }),
+      prisma.member.delete({ where: { id_environment: { id: member.id, environment } } }),
+      prisma.userRole.deleteMany({ where: { userId: user.id } }),
+      prisma.user.delete({ where: { id: user.id } }),
+    ]);
+  }
+});
