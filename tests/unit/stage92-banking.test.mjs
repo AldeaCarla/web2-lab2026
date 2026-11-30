@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, it } from "vitest";
 import { parseBankStatement } from "../../src/lib/imports/bank/parse";
-import { planBankImport } from "../../src/lib/imports/bank/plan";
+import { bankFingerprint, bankTransactionHash, planBankImport } from "../../src/lib/imports/bank/plan";
 
 const fixture = (name) => readFile(new URL("../../fixtures/demo-stage92/" + name, import.meta.url));
 it("normalizează cele șase extrase în bani întregi", async () => {
@@ -51,4 +51,29 @@ it("cere mapare unu-la-unu pentru apariții multiple echivalente", async () => {
   expect(planBankImport(statement, [canonical], { [first]: "1", [second]: "2" })).toMatchObject({
     errors: [], segments: [], counts: { identified: 2, new: 0, duplicate: 2, uncertain: 0 },
   });
+});
+
+it("versiunea de identitate include profilul, mediul, contul și ID-ul, fără a schimba amprenta de candidat", () => {
+  const context = { environment: "DEMO", accountId: "account", currency: "RON", format: "xlsx" };
+  const row = { date: "2026-01-02", amount: 123n, reference: "  Referință   A  ", bankId: "x" };
+  const hash = bankTransactionHash(context, row);
+  expect(hash).toMatch(/^[a-f0-9]{64}$/);
+  expect(bankTransactionHash(context, { ...row, reference: "Referință A".normalize("NFD") })).toBe(hash);
+  for (const change of [{ bankId: "y" }, { bankId: null }, { date: "2026-01-03" }, { amount: 124n }, { reference: "B" }]) {
+    expect(bankTransactionHash(context, { ...row, ...change })).not.toBe(hash);
+  }
+  for (const change of [{ format: "csv" }, { accountId: "other" }, { environment: "REAL" }, { currency: "EUR" }]) {
+    expect(bankTransactionHash({ ...context, ...change }, row)).not.toBe(hash);
+  }
+  expect(bankFingerprint(context.accountId, { ...row, bankId: "y" })).toBe(bankFingerprint(context.accountId, row));
+  expect(bankTransactionHash(context, { ...row, bankId: null })).toBe(bankTransactionHash(context, { ...row, bankId: null }));
+});
+
+it("refuză referința incompatibilă la repetarea aceluiași identificator bancar", async () => {
+  const statement = parseBankStatement("xlsx", await fixture("2026-01.xlsx"));
+  const rows = statement.rows.map(row => ({ ...row, id: String(row.position), namespace: "xlsx" }));
+  const target = rows.find(row => row.bankId);
+  target.reference = "CONTRADICȚIE";
+  const plan = planBankImport(statement, [{ ...statement, id: "canonical", rows }]);
+  expect(plan.errors.join()).toMatch(/referință incompatibilă/);
 });

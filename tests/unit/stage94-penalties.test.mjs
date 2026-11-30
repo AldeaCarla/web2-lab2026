@@ -75,3 +75,23 @@ it("evită o zi suplimentară la trecerea la ora de iarnă", () => {
   const options = { dueAt: date("2026-10-23"), policies: [{ ...policy, graceDays: 0 }] };
   expect(calc("2026-10-26", options).gross).toBe(600n);
 });
+
+it("la 0,02% pe zi ordinea unei plăți de 350 lei schimbă penalitatea", () => {
+  const obligations = [
+    { id: "oct", periodStart: date("2026-10-01"), capacity: 20000n },
+    { id: "nov", periodStart: date("2026-11-01"), capacity: 18000n },
+  ];
+  const rate = { ...policy, startsOn: date("2026-12-01"), dailyBasisPoints: 2, graceDays: 0 };
+  const outcomes = [false, true].map(newest => {
+    const allocation = distributePayment(35000n, obligations, undefined, newest);
+    return obligations.map(({ id, capacity }, index) => {
+      const payment = allocation.find(row => row.id === id).amountMinor;
+      const result = calculatePenalty({
+        amountMinor: capacity, dueAt: date(index ? "2026-12-20" : "2026-12-01"),
+        policies: [rate], allocations: [tranche(payment, "2026-12-01")], adjustments: [],
+      }, date("2026-12-11"));
+      return [capacity - payment, result.gross];
+    });
+  });
+  expect(outcomes).toEqual([[[0n, 0n], [3000n, 0n]], [[3000n, 6n], [0n, 0n]]]);
+});

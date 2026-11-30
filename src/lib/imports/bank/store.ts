@@ -6,7 +6,7 @@ import { prisma } from "../../prisma";
 import { ImportValidationError } from "../parse";
 import { importEnvironment, stage5BankLabel } from "../scope.mjs";
 import { bankImportsEnabled } from "./activation";
-import { bankFingerprint, planBankImport, type BankDecisions } from "./plan";
+import { bankTransactionHash, planBankImport, type BankDecisions } from "./plan";
 import { parseBankStatement } from "./parse";
 import type { BankFormat } from "./model";
 
@@ -105,7 +105,7 @@ export async function confirmBankImport(upload: BankUpload, actorId: string, dec
             id: randomUUID(), environment, statementId: statement.id, bankAccountId: account.id,
             bookedAt: asDate(row.date), amountMinor: row.amount, description: row.description, reference: row.reference,
             bankTransactionId: row.bankId, bankIdNamespace: row.bankId ? upload.format : null,
-            fingerprint: bankFingerprint(account.id, row), payerName: row.payer, payerIban: row.iban,
+            fingerprint: bankTransactionHash({ environment, accountId: account.id, currency: document.currency, format: upload.format }, row), payerName: row.payer, payerIban: row.iban,
           };
         });
         if (data.length) await db.transaction.createMany({ data });

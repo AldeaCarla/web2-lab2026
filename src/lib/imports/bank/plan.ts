@@ -32,6 +32,25 @@ export function bankFingerprint(accountId: string, row: Pick<BankRow, "date" | "
   return createHash("sha256").update(JSON.stringify(["p25-bank-v1", accountId, "RON", row.date, String(row.amount), row.reference])).digest("hex");
 }
 
+function normalizedReference(reference: string | null) {
+  return reference?.normalize("NFC").trim().replace(/\s+/g, " ") || null;
+}
+
+type TransactionHashContext = Pick<BankStatement, "format" | "currency"> & {
+  environment: "DEMO" | "REAL";
+  accountId: string;
+};
+
+export function bankTransactionHash(
+  context: TransactionHashContext,
+  row: Pick<BankRow, "date" | "amount" | "reference" | "bankId">,
+) {
+  return createHash("sha256").update(JSON.stringify([
+    "p25-bank-transaction-v2", context.environment, context.accountId, context.currency,
+    context.format, row.date, String(row.amount), normalizedReference(row.reference), row.bankId,
+  ])).digest("hex");
+}
+
 function boundary(s: Bounds, day: string) {
   if (day === s.start) return s.opening;
   if (day === moveDay(s.end, 1)) return s.closing;
@@ -90,6 +109,9 @@ export function planBankImport(document: BankStatement, existing: Coverage[], de
     const strong = row.bankId ? bankIds.get(row.bankId) : undefined;
     if (strong) {
       if (strong.date !== row.date || strong.amount !== row.amount) errors.add("ID bancar existent cu dată sau sumă incompatibilă.");
+      if (normalizedReference(strong.reference) !== normalizedReference(row.reference)) {
+        errors.add("ID bancar existent cu referință incompatibilă.");
+      }
       if (choice !== undefined) errors.add("Decizie manuală neaplicabilă.");
       result.status = "duplicate";
       result.existingId = strong.id;

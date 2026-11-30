@@ -166,7 +166,13 @@ it("păstrează multiplicitatea, validează ID-urile și anulează importul dac�
   expect((await confirm("2026-01.xlsx")).counts.new).toBe(3);
   const same = await prisma.transaction.findMany({ where: { bankAccountId: accounts[1].id, amountMinor: 20000n } });
   expect(same.map(row => row.bankTransactionId).sort()).toEqual(["P25-0001", "P25-0002"]);
-  expect(same[0].fingerprint).toEqual(same[1].fingerprint);
+  const { bankFingerprint, bankTransactionHash } = await import("../../src/lib/imports/bank/plan");
+  const rows = same.map(row => ({ date: row.bookedAt.toISOString().slice(0, 10), amount: row.amountMinor,
+    reference: row.reference, bankId: row.bankTransactionId }));
+  const context = { environment: "DEMO", accountId: same[0].bankAccountId, format: "xlsx", currency: "RON" };
+  expect(bankFingerprint(context.accountId, rows[0])).toEqual(bankFingerprint(context.accountId, rows[1]));
+  expect(same.map(row => row.fingerprint)).toEqual(rows.map(row => bankTransactionHash(context, row)));
+  expect(same[0].fingerprint).not.toEqual(same[1].fingerprint);
   expect((await preview("id-conflictual.xlsx")).errors.join()).toMatch(/ID bancar existent/);
   const rollback = await upload("suprapunere.xlsx");
   await expect(bankStore.confirmBankImport(rollback, randomUUID(), {}, () => true)).rejects.toMatchObject({ code: "P2003" });

@@ -100,3 +100,9 @@ it("generează PDF A4 multipagină cu antet, total, diacritice și numerotare", 
   expect(real.join()).toContain("Asociația Ștefan");
   expect(real.join()).not.toContain("DEMO");
 });
+
+it("diferențele locale care se compensează păstrează soldul neconfirmat", () => {
+  const first = { ...january, closingBalanceMinor: january.closingBalanceMinor + 1n };
+  const second = { ...february, openingBalanceMinor: february.openingBalanceMinor + 1n };
+  expect(bankSummary([first, second])).toMatchObject({ difference: 0n, confirmed: false });
+});

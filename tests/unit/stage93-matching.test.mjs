@@ -28,3 +28,14 @@ it("trimite IBAN-ul comun, semnalele contradictorii și lunile multiple la verif
   expect(matchPayment({ ...evidence, codes: ["1", "1"] }, apartments).score).toBe(95);
   expect(matchPayment({ ...evidence, codes: [] }, apartments).status).toBe("unidentified");
 });
+
+it("tratează plătitorul cu alt nume și un IBAN folosit pentru două apartamente", () => {
+  const base = { codes: [], ibanApartmentIds: ["1"], payerName: "Chiriaș fictiv", months: [], amountMinor: 20000n, repeated: false };
+  expect(matchPayment(base, apartments)).toMatchObject({ status: "automatic", apartmentId: "1", score: 95 });
+  expect(matchPayment({ ...base, ibanApartmentIds: [] }, apartments).status).toBe("unidentified");
+  for (const code of ["1", "2"]) {
+    const result = matchPayment({ ...base, ibanApartmentIds: ["1", "2"], codes: [code] }, apartments);
+    expect(result).toMatchObject({ status: "manual", apartmentId: null });
+    expect(result.reasons).toContain("IBAN comun");
+  }
+});
