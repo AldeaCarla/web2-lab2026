@@ -28,6 +28,7 @@ Deciziile D-019 și D-020 sunt detaliate în [Reconciliere avansată](decisions/
 - D-018 · Formate bancare sintetice și deduplicare pe cont
 - D-021 · Penalități DEMO versionate și ajustări istorice
 - D-022 · Roluri, portal și notificări pe medii
+- D-023 · Scopul de predare și identitatea tranzacției T4
 
 ### [Reconciliation](decisions/reconciliation.md)
 - D-019 · Date efective pentru alocări și realocări
@@ -163,3 +164,11 @@ Deciziile D-019 și D-020 sunt detaliate în [Reconciliere avansată](decisions/
 - **Notificări:** Atribuirile păstrează ziua UTC și limita finală exclusivă. Notificările folosesc ziua civilă Europe/Bucharest și scadența explicită pentru principalul restant. Se afișează cu 1–7 zile înainte, în ziua scadenței și după depășire. Se derivă la cerere, fără persistență sau servicii externe. Grația privește penalitățile.
 - **Why:** Cenzorul poate verifica situația financiară, iar membrul primește doar informațiile proprii și relevante. Regulile de notificare reutilizează scadențele existente.
 - **Evidence:** Aprobarea integrală a deciziilor funcționale și a raportului tehnic Etapa 9.5, 2026-11-30. Validarea unitarelor, PostgreSQL, browserului, PDF-urilor și capturilor este preluată autonom până la finalizarea P25. Etapa 9.5 a fost închisă la 2026-11-30 după preflight, migrare și verificări autonome pe `p25_demo_stage5`. Probele sunt consemnate în ghidul Etapei 9.5.
+
+
+## D-023 · Scopul de predare și identitatea tranzacției T4
+- **Status:** approved
+- **Rule:** Evaluarea P25 folosește enunțul original conservat în `docs/predare/ENUNT-P25.md`. Generarea obligațiilor din liste Excel și scadențele explicite acoperă fluxul cotelor membrilor. Registrele independente, generarea complexă a întreținerii și evidența furnizorilor, facturilor și decontărilor sunt în afara scopului final. Planurile anterioare rămân în istoric. Evaluarea cu date fictive documentează o limitare, fără derogare confirmată de profesor.
+- **T4:** Hash-ul SHA-256 versionat pentru tranzacțiile noi include mediul, contul, moneda, profilul, data, suma în bani, referința normalizată și ID-ul stabil dacă există. Coloana opțională existentă stochează hash-ul nou. Amprenta anterioară continuă să fie calculată pentru candidați, iar unicitatea ID-ului stabil și verificarea contradicțiilor rămân separate. Datele istorice se citesc fără rehash. Noul hash nu devine cheie unică.
+- **Why:** Predarea urmează cerințele profesorului și păstrează două tranzacții legitime cu aceleași câmpuri când banca nu oferă un ID distinct.
+- **Evidence:** Aprobarea matricei de conformitate și a scopului final, Etapa 10, 2026-11-30.

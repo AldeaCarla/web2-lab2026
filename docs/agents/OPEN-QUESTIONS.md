@@ -122,6 +122,7 @@
 - **Status:** open
 - **Blocks:** Deciziile privind recunoașterea financiară/contabilă a facturilor, legătura dintre factură și plată, data plății, corecțiile și prezentarea în rapoarte. Nu se presupun reguli până la confirmare.
 - **Who answers:** Administratorul asociației sau contabilul
+- **Limită de predare:** D-023 exclude modulul de furnizori și contabilitatea suplimentară. Întrebarea rămâne deschisă pentru o extindere viitoare.
 - **Options, impact, information needed:** Vezi rândul Q-015 din `docs/contracts/P25-FINANCIAL-CONTRACTS.md`; este necunoscuta principală pentru entitățile și rapoartele de cheltuieli.
 
 ## Q-016 · Profilul asociației per instalare

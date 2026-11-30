@@ -1,10 +1,12 @@
 # P25 — Plan de implementare
 
-**Status:** planul oficial BUILD GENERAL P25 este aprobat. Etapele 0–9.4 sunt încheiate. Etapa 9.5 este închisă după validarea autonomă în mediul izolat și pe baza principală. Modelul Etapei 2 rămâne o bază de proiectare. Schema implementată, regulile aprobate și funcțiile amânate sunt descrise în etapele de mai jos.
+**Status:** planul oficial BUILD GENERAL P25 este aprobat. Etapele 0–9.5 sunt închise. Etapa 10 este implementată și validată local autonom; publicarea pe GitHub și eventuala expunere a istoricului așteaptă aprobări separate. Modelul Etapei 2 rămâne o bază de proiectare. Schema implementată, regulile aprobate și funcțiile amânate sunt descrise în etapele de mai jos.
 
-**Scop:** aplicație web pentru o singură asociație per instalare, fără multi-tenancy. P25 gestionează importul extraselor, tranzacțiile, obligațiile și plățile, modulul complet de cheltuieli, reconcilierea, penalitățile configurabile, rapoartele și portalul membrilor.
+**Scop:** aplicație web pentru o singură asociație per instalare, fără multi-tenancy. P25 gestionează importul extraselor, reconcilierea, obligațiile și plățile membrilor, penalitățile, rapoartele și portalul. Scopul final este delimitat de enunțul original și de D-023.
 
 Planul pornește de la cerințele P25 furnizate și aprobate de utilizator. Necunoscutele despre reguli și formate reale rămân deschise în [registrul întrebărilor](agents/OPEN-QUESTIONS.md). Constrângerile aprobate sunt în [registrul deciziilor](agents/DECISIONS.md), iar arhitectura țintă este rezumată în [ARCHITECTURE.md](agents/ARCHITECTURE.md).
+
+Enunțul original este păstrat în [ENUNT-P25.md](predare/ENUNT-P25.md). [Matricea de conformitate](predare/CONFORMITATE.md) separă dovezile sintetice de cerințele dependente de documente reale.
 
 Contractele propuse pentru Etapa 1 sunt în [P25-FINANCIAL-CONTRACTS.md](contracts/P25-FINANCIAL-CONTRACTS.md). Ele separă deciziile aprobate de regulile care așteaptă confirmarea administratorului sau contabilului; schema și migrările nu se schimbă înaintea aprobării și a intrărilor necesare.
 
@@ -30,7 +32,7 @@ Aplicația va avea interfață Next.js, servicii executate pe server și Postgre
 
 Datele DEMO și REAL sunt strict separate. Serverul determină mediul activ din contextul autorizat, nu dintr-o valoare de încredere trimisă de client. Toate citirile și scrierile sunt limitate la acel mediu, iar referințele între medii sunt respinse. Datele DEMO sunt fictive și marcate vizibil `DEMO`.
 
-Fiecare instalare deservește o singură asociație; nu există identificator de tenant sau selector multi-asociație. Modulul de cheltuieli urmărește furnizori, facturi, categorii, documente justificative, plăți integrale și parțiale, solduri neachitate, corecții și rapoarte. O plată către furnizor asociată unei tranzacții bancare nu se numără de două ori. Tratamentul financiar și contabil rămâne neconfirmat și nu se deduce din această cerință.
+Fiecare instalare deservește o singură asociație; nu există identificator de tenant sau selector multi-asociație. Aplicația clasifică ieșirile bancare și separă retururile. Modulul complet de cheltuieli descris în planurile istorice este în afara scopului final stabilit prin D-023. D-010 rămâne constrângere pentru orice extindere viitoare aprobată.
 
 ## Model de date conceptual
 
@@ -109,7 +111,7 @@ Raportul de reconciliere trebuie să închidă exact: **sold inițial + încasă
 9.3. **Potrivire avansată și alocări — finalizată:** identificare explicabilă, alocări pe tranșe, avansuri și returnări conform D-019 și D-020. Au trecut 49 de teste unitare și 38 PostgreSQL. Pe setul sintetic, 64 din 80 de plăți au fost potrivite automat corect (80%), cu zero potriviri automate greșite. Validarea manuală în `p25_test`, restaurarea backupului, migrarea pe copia izolată și în `p25_demo_stage5` și validarea manuală a aplicației principale sunt confirmate. Datele istorice și totalurile Bloc A au fost păstrate. Cheia HMAC DEMO este configurată persistent și privat, iar automatizările REAL rămân dezactivate. Compatibilitatea cu extrase autentice și validarea de către o asociație reală rămân neconfirmate. Vezi [ghidul Etapei 9.3](demo/STAGE93-ALLOCATIONS.md).
 9.4. **Penalități DEMO — închisă:** politici versionate, scadență și grație, plafon, calcul pe tranșe, anulări, corecții și integrare cu rapoartele. Au trecut validarea manuală, probele izolate și verificarea aplicației principale după migrare. Backupul a fost verificat prin restaurare. Tabelele noi sunt goale, iar publicarea primei politici DEMO rămâne o operațiune separată. REAL rămâne necalculată. Vezi [ghidul Etapei 9.4](demo/STAGE94-PENALTIES.md).
 9.5. **Roluri, portal și notificări — închisă:** patru roluri, granturi explicite, portaluri separate, extras personal lunar și alerte la scadență conform D-022. Migrarea din `p25_demo_stage5` a păstrat datele și indicatorii Bloc A. Au fost verificate cele 11 migrări, accesul administratorului existent și concordanța ecran–PDF în Chrome la 1440 și 390 px. Vezi [ghidul Etapei 9.5](demo/STAGE95-ROLES-PORTAL.md). Validarea pentru 9.5, Etapa 10 și finalizarea P25 este autonomă.
-10. **Testare și livrare:** teste Vitest și Playwright, GitHub Actions, Docker și documentație. Deploy-ul necesită o aprobare separată.
+10. **Verificare finală și predare — validată local:** conformitate cu enunțul original, hash T4 fără migrare, instalare reproductibilă, 73 teste unitare, 48 PostgreSQL, 4 probe Playwright, GitHub Actions și materiale academice. Workflow-ul GitHub nu a rulat încă. Publicarea și deploy-ul necesită aprobări distincte. Vezi [ghidul de predare](predare/INSTALARE.md) și [raportul final](predare/VALIDARE-FINALA.md).
 
 ## Întrebări deschise
 

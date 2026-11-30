@@ -4,7 +4,9 @@ P25 este o aplicație web pentru o singură asociație per instalare. Etapele 0�
 
 Pentru instalarea locală și demonstrarea importului celor 12 documente, urmează [ghidul Etapei 5](docs/demo/STAGE5-IMPORT.md). Demonstrația folosește baza nouă `p25_demo_stage5`, alături de baza existentă și serviciul de test izolat.
 
-Modelul Etapei 2 rămâne o bază de proiectare. Pentru verificarea reconcilierii celor 57 de încasări, urmează [ghidul Etapei 6](docs/demo/STAGE6-RECONCILIATION.md). Pentru plăți parțiale, ieșiri bancare și estimarea didactică a penalităților, vezi [ghidul Etapei 7](docs/demo/STAGE7-FINANCES.md). Rapoartele și portalul membrilor sunt disponibile. Modulul complet de cheltuieli rămâne în plan. Vezi [planul oficial P25](docs/P25-PLAN.md) și [întrebările financiare deschise](docs/agents/OPEN-QUESTIONS.md).
+Modelul Etapei 2 rămâne o bază de proiectare. Pentru verificarea reconcilierii celor 57 de încasări, urmează [ghidul Etapei 6](docs/demo/STAGE6-RECONCILIATION.md). Pentru plăți parțiale, ieșiri bancare și estimarea didactică a penalităților, vezi [ghidul Etapei 7](docs/demo/STAGE7-FINANCES.md). Rapoartele și portalul membrilor sunt disponibile. Scopul final este descris în D-023. Vezi [planul oficial P25](docs/P25-PLAN.md) și [întrebările financiare deschise](docs/agents/OPEN-QUESTIONS.md).
+
+Pentru o clonă curată, urmează [instalarea de predare](docs/predare/INSTALARE.md). [Enunțul original](docs/predare/ENUNT-P25.md), [matricea de conformitate](docs/predare/CONFORMITATE.md) și [validarea finală](docs/predare/VALIDARE-FINALA.md) se păstrează separat. Instrucțiunile pentru bazele locale istorice sunt mai jos.
 
 ## Stack
 
@@ -14,7 +16,7 @@ Modelul Etapei 2 rămâne o bază de proiectare. Pentru verificarea reconcilieri
 - Docker Compose pentru PostgreSQL local
 - Vitest pentru testele de integrare ale bazei de date
 - ESLint și TypeScript pentru verificări
-- Generarea PDF pe server folosește PDFKit și fontul Noto Sans încorporat. Playwright și GitHub Actions rămân în planul de testare și livrare.
+- Generarea PDF pe server folosește PDFKit și fontul Noto Sans încorporat. Playwright verifică fluxurile la 1440 și 390 px. Workflow-ul GitHub Actions folosește serviciul PostgreSQL izolat.
 
 Versiunile concrete sunt cele din `package.json` și `package-lock.json`; versiunea Node.js cerută local este fixată în `.nvmrc`.
 
